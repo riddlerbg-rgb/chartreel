@@ -1,0 +1,4343 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ChartReel — Animated Chart Maker</title>
+  <style>
+    :root {
+      --bg-app: #0f172a;
+      --bg-panel: #111827;
+      --bg-card: #1f2937;
+      --bg-input: #0b1220;
+      --border: #2b3548;
+      --text-main: #f3f4f6;
+      --text-muted: #9ca3af;
+      --accent: #3b82f6;
+      --accent-hover: #2563eb;
+      --danger: #f87171;
+      --danger-bg: rgba(239, 68, 68, 0.12);
+      --success: #34d399;
+      --success-bg: rgba(16, 185, 129, 0.12);
+      --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", "Liberation Sans", Arial, sans-serif;
+      --font-mono: ui-monospace, "Cascadia Mono", "Segoe UI Mono", SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "DejaVu Sans Mono", monospace;
+      --font-serif: Georgia, "Palatino Linotype", "Book Antiqua", Palatino, "Liberation Serif", "DejaVu Serif", "Times New Roman", serif;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      background: var(--bg-app);
+      color: var(--text-main);
+      font-family: var(--font-sans);
+      font-size: 14px;
+      line-height: 1.45;
+      overflow: hidden;
+    }
+
+    .app {
+      display: grid;
+      grid-template-columns: 350px 1fr;
+      height: 100vh;
+      width: 100vw;
+    }
+
+    /* Levi panel sa kontrolama */
+    .sidebar {
+      background: var(--bg-panel);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    .sidebar-header {
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .header-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .lang-switch {
+      display: inline-flex;
+      gap: 2px;
+      background: var(--bg-input);
+      padding: 2px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+    }
+
+    .lang-btn {
+      background: transparent;
+      color: var(--text-muted);
+      border: none;
+      border-radius: 5px;
+      padding: 3px 8px;
+      font-family: var(--font-sans);
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+
+    .lang-btn:hover:not(:disabled) {
+      color: var(--text-main);
+    }
+
+    .lang-btn.active {
+      background: var(--accent);
+      color: #fff;
+    }
+
+    .lang-btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .brand {
+      font-size: 17px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: #fff;
+    }
+
+    .version {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-muted);
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      padding: 1px 7px;
+      border-radius: 999px;
+    }
+
+    .sidebar-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 12px 14px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .section {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 11px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .section-title {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+      margin: 0;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .field-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    label {
+      font-size: 12px;
+      color: #d1d5db;
+      font-weight: 500;
+    }
+
+    .label-inline {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .val-badge {
+      font-size: 11px;
+      color: var(--text-muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    input[type="text"],
+    input[type="number"],
+    select,
+    textarea {
+      width: 100%;
+      background: var(--bg-input);
+      color: var(--text-main);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 7px 9px;
+      font-family: var(--font-sans);
+      font-size: 12.5px;
+      outline: none;
+      transition: border-color 0.15s ease;
+    }
+
+    input[type="text"]:focus,
+    input[type="number"]:focus,
+    select:focus,
+    textarea:focus {
+      border-color: var(--accent);
+    }
+
+    textarea {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      line-height: 1.4;
+      min-height: 140px;
+      resize: vertical;
+      white-space: pre;
+      overflow-wrap: normal;
+      overflow-x: auto;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    .btn-row {
+      display: flex;
+      gap: 8px;
+    }
+
+    .segmented {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 4px;
+      background: var(--bg-input);
+      padding: 3px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+    }
+
+    .segmented.two {
+      grid-template-columns: repeat(2, 1fr);
+    }
+
+    .seg-btn {
+      background: transparent;
+      color: var(--text-muted);
+      border: none;
+      border-radius: 6px;
+      padding: 5px 4px;
+      font-family: var(--font-sans);
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+
+    .seg-btn:hover:not(:disabled) {
+      color: var(--text-main);
+    }
+
+    .seg-btn.active {
+      background: var(--accent);
+      color: #fff;
+    }
+
+    .seg-btn:disabled,
+    button.btn:disabled,
+    input:disabled,
+    select:disabled,
+    textarea:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    button.btn {
+      flex: 1;
+      background: #2b3548;
+      color: var(--text-main);
+      border: 1px solid #39465e;
+      border-radius: 7px;
+      padding: 7px 10px;
+      font-family: var(--font-sans);
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+
+    button.btn:hover:not(:disabled) {
+      background: #37435a;
+    }
+
+    button.btn-primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+
+    button.btn-primary:hover:not(:disabled) {
+      background: var(--accent-hover);
+      border-color: var(--accent-hover);
+    }
+
+    button.btn-danger {
+      background: #991b1b;
+      border-color: #b91c1c;
+      color: #fff;
+    }
+
+    button.btn-danger:hover:not(:disabled) {
+      background: #b91c1c;
+      border-color: #dc2626;
+    }
+
+    .checkbox-row {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 12px;
+      color: #d1d5db;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .checkbox-row input {
+      accent-color: var(--accent);
+      margin: 0;
+    }
+
+    .hint {
+      font-size: 11px;
+      color: var(--text-muted);
+      margin: 0;
+    }
+
+    .status {
+      font-size: 12px;
+      padding: 7px 9px;
+      border-radius: 7px;
+      border: 1px solid transparent;
+      display: none;
+      line-height: 1.35;
+    }
+
+    .status.show {
+      display: block;
+    }
+
+    .status.error {
+      color: #fecaca;
+      background: var(--danger-bg);
+      border-color: rgba(248, 113, 113, 0.35);
+    }
+
+    .status.success {
+      color: #a7f3d0;
+      background: var(--success-bg);
+      border-color: rgba(52, 211, 153, 0.35);
+    }
+
+    .status.warning {
+      color: #fde68a;
+      background: rgba(245, 158, 11, 0.12);
+      border-color: rgba(245, 158, 11, 0.35);
+    }
+
+    .export-progress {
+      display: none;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .export-progress.show {
+      display: flex;
+    }
+
+    .export-progress-track {
+      width: 100%;
+      height: 8px;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .export-progress-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--accent);
+      transition: width 0.08s linear;
+    }
+
+    .swatch-row {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 7px;
+    }
+
+    .bg-swatch {
+      width: 24px;
+      height: 24px;
+      border-radius: 999px;
+      border: 2px solid rgba(255, 255, 255, 0.22);
+      padding: 0;
+      cursor: pointer;
+      background: #09090b;
+      transition: transform 0.12s ease, border-color 0.12s ease, box-shadow 0.12s ease;
+    }
+
+    .bg-swatch:hover:not(:disabled) {
+      transform: scale(1.08);
+    }
+
+    .bg-swatch.active {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px var(--bg-card), 0 0 0 4px var(--accent);
+    }
+
+    .bg-swatch:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .color-picker-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      margin-left: auto;
+    }
+
+    input[type="color"].bg-color-input {
+      width: 28px;
+      height: 24px;
+      padding: 0;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: var(--bg-input);
+      cursor: pointer;
+    }
+
+    input[type="color"].bg-color-input::-webkit-color-swatch-wrapper {
+      padding: 2px;
+    }
+
+    input[type="color"].bg-color-input::-webkit-color-swatch {
+      border: none;
+      border-radius: 4px;
+    }
+
+    input[type="color"].bg-color-input:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .bg-hex-label {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      min-width: 52px;
+      text-align: right;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* Desni deo: Canvas pregled */
+    .stage-wrapper {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background:
+        radial-gradient(circle at 20% 20%, rgba(59, 130, 246, 0.08), transparent 45%),
+        radial-gradient(circle at 80% 80%, rgba(16, 185, 129, 0.06), transparent 45%),
+        #0b1120;
+      position: relative;
+      overflow: hidden;
+      height: 100vh;
+    }
+
+    .stage-box {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .canvas-frame {
+      position: relative;
+      display: inline-block;
+      line-height: 0;
+      border-radius: 12px;
+    }
+
+    .safe-zone-overlay {
+      position: absolute;
+      inset: 0;
+      border-radius: 12px;
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 2;
+    }
+
+    .safe-zone-mask {
+      position: absolute;
+      background: rgba(15, 23, 42, 0.36);
+      border-style: dashed;
+      border-color: rgba(248, 250, 252, 0.62);
+      border-width: 0;
+    }
+
+    .safe-zone-top {
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 14%;
+      border-bottom-width: 1.5px;
+    }
+
+    .safe-zone-bottom {
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: 22%;
+      border-top-width: 1.5px;
+    }
+
+    .safe-zone-right {
+      top: 14%;
+      bottom: 22%;
+      right: 0;
+      width: 12%;
+      border-left-width: 1.5px;
+    }
+
+    .safe-zone-tag {
+      position: absolute;
+      top: 8px;
+      left: 10px;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      color: rgba(248, 250, 252, 0.9);
+      background: rgba(15, 23, 42, 0.72);
+      border: 1px solid rgba(248, 250, 252, 0.25);
+      border-radius: 4px;
+      padding: 2px 6px;
+      line-height: 1.3;
+    }
+
+    .data-help {
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 6px 9px;
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .data-help summary {
+      cursor: pointer;
+      color: #d1d5db;
+      font-weight: 600;
+      user-select: none;
+      outline: none;
+    }
+
+    .data-help-body {
+      margin-top: 6px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      line-height: 1.4;
+    }
+
+    .data-help pre {
+      margin: 2px 0 0;
+      padding: 5px 7px;
+      background: #060b14;
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      color: #cbd5e1;
+      overflow-x: auto;
+      white-space: pre;
+    }
+
+    canvas#chartCanvas {
+      display: block;
+      border-radius: 12px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(255, 255, 255, 0.08);
+      background: #ffffff;
+    }
+
+    .stage-meta {
+      position: absolute;
+      bottom: 8px;
+      right: 14px;
+      font-size: 11px;
+      color: #64748b;
+      font-variant-numeric: tabular-nums;
+      pointer-events: none;
+    }
+
+    /* Responsivno za manje prozore */
+    @media (max-width: 860px) {
+      html, body {
+        overflow: auto;
+      }
+      .app {
+        grid-template-columns: 1fr;
+        grid-template-rows: auto minmax(380px, 65vh);
+        height: auto;
+        min-height: 100vh;
+      }
+      .sidebar {
+        height: auto;
+        border-right: none;
+        border-bottom: 1px solid var(--border);
+      }
+      .stage-wrapper {
+        height: minmax(380px, 65vh);
+        min-height: 380px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar">
+      <div class="sidebar-header">
+        <div class="header-left">
+          <span class="brand">ChartReel</span>
+          <span class="version">v1.0</span>
+        </div>
+        <div class="lang-switch" id="langSwitch" role="group" aria-label="Language / Jezik">
+          <button type="button" class="lang-btn" data-lang="sr">SR</button>
+          <button type="button" class="lang-btn active" data-lang="en">EN</button>
+        </div>
+      </div>
+
+      <div class="sidebar-body">
+        <!-- Reprodukcija -->
+        <section class="section">
+          <h2 class="section-title" id="secPlaybackTitle">Reprodukcija</h2>
+          <div class="btn-row">
+            <button id="playPauseBtn" class="btn btn-primary" type="button">Pusti</button>
+            <button id="resetBtn" class="btn" type="button">Resetuj</button>
+          </div>
+          <div class="field">
+            <div class="label-inline">
+              <label for="timelineSlider" id="timelineSliderLabel">Vremenska linija</label>
+              <span id="timelineLabel" class="val-badge">—</span>
+            </div>
+            <input id="timelineSlider" type="range" min="0" max="1" step="0.001" value="0">
+          </div>
+          <div class="field">
+            <label id="tempoPresetLabel">Profil tempa</label>
+            <div class="segmented" id="tempoPresetGroup">
+              <button type="button" class="seg-btn" data-tempo="3.2" id="tempoSlowBtn">Sporo</button>
+              <button type="button" class="seg-btn active" data-tempo="2.3" id="tempoNormalBtn">Normalno</button>
+              <button type="button" class="seg-btn" data-tempo="1.4" id="tempoFastBtn">Brzo</button>
+            </div>
+          </div>
+          <div class="field-row">
+            <div class="field">
+              <label for="speedSelect" id="speedSelectLabel">Brzina</label>
+              <select id="speedSelect">
+                <option value="0.5">0.5×</option>
+                <option value="0.75">0.75×</option>
+                <option value="1" selected>1×</option>
+                <option value="1.25">1.25×</option>
+                <option value="1.5">1.5×</option>
+                <option value="2">2×</option>
+                <option value="3">3×</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="durationInput" id="durationInputLabel">Period (sek)</label>
+              <input id="durationInput" type="number" min="0.4" max="8" step="0.1" value="2.3">
+            </div>
+          </div>
+          <label class="checkbox-row">
+            <input id="loopCheckbox" type="checkbox">
+            <span id="loopCheckboxLabel">Ponavljaj automatski od početka</span>
+          </label>
+        </section>
+
+        <!-- Format i izgled -->
+        <section class="section">
+          <h2 class="section-title" id="secStyleTitle">Format i izgled</h2>
+          <div class="field">
+            <label id="chartTypeFieldLabel">Tip grafikona</label>
+            <div class="segmented" id="chartTypeGroup">
+              <button type="button" class="seg-btn active" data-chart-type="bar" id="chartTypeBarBtn">Trka stubića</button>
+              <button type="button" class="seg-btn" data-chart-type="line" id="chartTypeLineBtn">Linijska trka</button>
+              <button type="button" class="seg-btn" data-chart-type="donut" id="chartTypeDonutBtn">Udeo (Donut)</button>
+            </div>
+          </div>
+          <div class="field" id="barThicknessField">
+            <div class="label-inline">
+              <label for="barThicknessSlider" id="barThicknessLabel">Debljina stubića</label>
+              <span id="barThicknessValue" class="val-badge">60%</span>
+            </div>
+            <input id="barThicknessSlider" type="range" min="45" max="85" step="1" value="60">
+          </div>
+          <div class="field">
+            <label id="aspectFieldLabel">Odnos stranica</label>
+            <div class="segmented" id="aspectGroup">
+              <button type="button" class="seg-btn active" data-aspect="16:9">16:9</button>
+              <button type="button" class="seg-btn" data-aspect="1:1">1:1</button>
+              <button type="button" class="seg-btn" data-aspect="9:16">9:16</button>
+            </div>
+          </div>
+          <label class="checkbox-row" id="safeZoneRow">
+            <input id="safeZoneCheckbox" type="checkbox" disabled>
+            <span id="safeZoneLabel">Safe Zone (9:16)</span>
+          </label>
+          <div class="field-row">
+            <div class="field">
+              <label id="themeFieldLabel">Tema grafikona</label>
+              <div class="segmented two" id="themeGroup">
+                <button type="button" class="seg-btn" data-theme="light" id="themeLightBtn">Svetla</button>
+                <button type="button" class="seg-btn active" data-theme="dark" id="themeDarkBtn">Tamna</button>
+              </div>
+            </div>
+            <div class="field">
+              <label for="topNInput" id="topNLabel">Broj stubića</label>
+              <input id="topNInput" type="number" min="3" max="15" step="1" value="8">
+            </div>
+          </div>
+          <div class="field">
+            <label id="bgColorFieldLabel">Pozadina platna</label>
+            <div class="swatch-row">
+              <div class="swatch-row" id="bgSwatches"></div>
+              <div class="color-picker-wrap">
+                <span id="bgHexLabel" class="bg-hex-label">#0B1220</span>
+                <input id="bgColorPicker" class="bg-color-input" type="color" value="#0b1220" aria-label="Custom background color">
+              </div>
+            </div>
+          </div>
+          <label class="checkbox-row">
+            <input id="bgGradientCheckbox" type="checkbox" checked>
+            <span id="bgGradientLabel">Suptilan gradijent pozadine</span>
+          </label>
+          <div class="field">
+            <label id="fontStyleFieldLabel">Stil fonta</label>
+            <div class="segmented" id="fontStyleGroup">
+              <button type="button" class="seg-btn active" data-font="sans" id="fontSansBtn">Sans</button>
+              <button type="button" class="seg-btn" data-font="mono" id="fontMonoBtn">Mono</button>
+              <button type="button" class="seg-btn" data-font="serif" id="fontSerifBtn">Serif</button>
+            </div>
+          </div>
+          <div class="field">
+            <label for="paletteSelect" id="paletteSelectLabel">Paleta boja</label>
+            <select id="paletteSelect">
+              <option value="corporate">Korporativna plava</option>
+              <option value="contrast">Kontrastna</option>
+              <option value="pastel">Pastelna</option>
+              <option value="editorial">Monohromatska / Editorial</option>
+              <option value="vivid_dark" selected>Vivid Dark (tamna pozadina)</option>
+              <option value="sunset">Sunset (tamna pozadina)</option>
+              <option value="colorblind">Colorblind-safe (Okabe-Ito)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="titleInput" id="titleInputLabel">Naslov</label>
+            <input id="titleInput" type="text" value="Primer: Indeks rasta po gradovima">
+          </div>
+          <div class="field">
+            <label for="subtitleInput" id="subtitleInputLabel">Podnaslov</label>
+            <input id="subtitleInput" type="text" value="Ilustrativni podaci • bodovi po godini (č, ć, ž, š, đ)">
+          </div>
+          <div class="field">
+            <label for="sourceInput" id="sourceInputLabel">Izvor podataka (opciono)</label>
+            <input id="sourceInput" type="text" value="" placeholder="npr. RZS • ilustrativni podaci">
+          </div>
+          <div class="field-row">
+            <div class="field">
+              <label for="prefixInput" id="prefixInputLabel">Prefiks</label>
+              <input id="prefixInput" type="text" value="" placeholder="npr. $, €" maxlength="8">
+            </div>
+            <div class="field">
+              <label for="suffixInput" id="suffixInputLabel">Sufiks</label>
+              <input id="suffixInput" type="text" value="" placeholder="npr. %, M, k" maxlength="10">
+            </div>
+          </div>
+          <div class="field">
+            <label for="decimalsSelect" id="decimalsSelectLabel">Decimale</label>
+            <select id="decimalsSelect">
+              <option value="auto" selected>Auto</option>
+              <option value="0">0</option>
+              <option value="1">1</option>
+            </select>
+          </div>
+          <label class="checkbox-row">
+            <input id="showProgressCheckbox" type="checkbox" checked>
+            <span id="showProgressLabel">Prikaži donju liniju napretka u videu</span>
+          </label>
+          <label class="checkbox-row">
+            <input id="showWatermarkCheckbox" type="checkbox" checked>
+            <span id="showWatermarkLabel">Diskretni vodeni žig u uglu</span>
+          </label>
+        </section>
+
+        <!-- Podaci (CSV) -->
+        <section class="section">
+          <h2 class="section-title" id="secDataTitle">Podaci (CSV)</h2>
+          <p class="hint" id="csvHint">
+            Long format: <code>period, name, value</code> or wide: <code>name, 2020, 2021, ...</code>. Supported separators: comma (<code>,</code>), semicolon (<code>;</code>) and <code>TAB</code>.
+          </p>
+          <details class="data-help" id="csvHelpDetails">
+            <summary id="csvHelpSummary">Table format guide</summary>
+            <div class="data-help-body" id="csvHelpBody">
+              <div id="csvHelpLongText"></div>
+              <pre id="csvHelpLongEx"></pre>
+              <div id="csvHelpWideText"></div>
+              <pre id="csvHelpWideEx"></pre>
+              <div id="csvHelpSepText"></div>
+            </div>
+          </details>
+          <textarea id="csvInput" spellcheck="false" aria-label="CSV / TSV data"></textarea>
+          <input id="csvFileInput" type="file" accept=".csv,.tsv,text/csv,text/tab-separated-values,.txt" class="hidden" aria-label="Choose CSV or TSV file">
+          <div class="btn-row">
+            <button id="applyCsvBtn" class="btn btn-primary" type="button">Primeni CSV</button>
+            <button id="loadCsvFileBtn" class="btn" type="button">Učitaj CSV fajl</button>
+          </div>
+          <div class="btn-row">
+            <button id="sampleCsvBtn" class="btn" type="button">Vrati primer</button>
+            <button id="sampleEnCsvBtn" class="btn" type="button">EN primer</button>
+          </div>
+          <div id="csvStatus" class="status" role="status" aria-live="polite"></div>
+        </section>
+
+        <!-- Projekat (.json) -->
+        <section class="section">
+          <h2 class="section-title" id="secProjectTitle">Project</h2>
+          <input id="projectFileInput" type="file" accept=".json,application/json" class="hidden" aria-label="Load project JSON file">
+          <div class="btn-row">
+            <button id="saveProjectBtn" class="btn" type="button">Save project (.json)</button>
+            <button id="loadProjectBtn" class="btn" type="button">Load project (.json)</button>
+          </div>
+          <div id="projectStatus" class="status" role="status" aria-live="polite"></div>
+        </section>
+
+        <!-- Video izvoz -->
+        <section class="section">
+          <h2 class="section-title" id="secExportTitle">Video izvoz</h2>
+          <div class="field">
+            <label for="exportFormatSelect" id="exportFormatLabel">Format videa (podržani u pregledaču)</label>
+            <select id="exportFormatSelect"></select>
+          </div>
+          <div class="field-row">
+            <div class="field">
+              <label for="exportFpsSelect" id="exportFpsLabel">Broj frejmova</label>
+              <select id="exportFpsSelect">
+                <option value="30" selected>30 fps</option>
+                <option value="60">60 fps</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="exportQualitySelect" id="exportQualityLabel">Kvalitet (bitrejt)</label>
+              <select id="exportQualitySelect">
+                <option value="5000000">5 Mbps</option>
+                <option value="6500000" selected>6,5 Mbps</option>
+                <option value="8000000">8 Mbps</option>
+              </select>
+            </div>
+          </div>
+          <p id="webmNote" class="hint hidden">
+            Napomena za WebM: neki plejeri ne prikazuju trajanje sirovog WebM fajla, dok platforme pri otpremanju vrše re-enkodovanje.
+          </p>
+          <p class="hint" id="exportHint">
+            Snima ceo grafikon sa 1,0 s pauze na početku i 2,0 s na kraju. Tokom izvoza ostavite ovaj tab otvoren i vidljiv.
+          </p>
+          <div class="btn-row">
+            <button id="exportBtn" class="btn btn-primary" type="button">Export video</button>
+            <button id="savePngBtn" class="btn" type="button">Save PNG</button>
+          </div>
+          <div class="btn-row">
+            <button id="cancelExportBtn" class="btn btn-danger hidden" type="button">Cancel recording</button>
+          </div>
+          <div id="exportProgressWrap" class="export-progress">
+            <div class="label-inline">
+              <span id="exportProgressText" class="hint">Snimanje u toku…</span>
+              <span id="exportProgressPct" class="val-badge">0%</span>
+            </div>
+            <div class="export-progress-track">
+              <div id="exportProgressFill" class="export-progress-fill"></div>
+            </div>
+          </div>
+          <div id="exportStatus" class="status" role="status" aria-live="polite"></div>
+        </section>
+      </div>
+    </aside>
+
+    <main class="stage-wrapper">
+      <div class="stage-box" id="stageBox">
+        <div class="canvas-frame" id="canvasFrame">
+          <canvas id="chartCanvas"></canvas>
+          <div id="safeZoneOverlay" class="safe-zone-overlay hidden" aria-hidden="true">
+            <div class="safe-zone-mask safe-zone-top"></div>
+            <div class="safe-zone-mask safe-zone-bottom"></div>
+            <div class="safe-zone-mask safe-zone-right"></div>
+            <span class="safe-zone-tag" id="safeZoneTag">SAFE ZONE 9:16</span>
+          </div>
+        </div>
+      </div>
+      <div class="stage-meta" id="stageMeta">1280 × 720 (16:9)</div>
+    </main>
+  </div>
+
+  <script>
+    (() => {
+      "use strict";
+
+      // Ugrađeni primer sa srpskom latinicom (č, ć, ž, š, đ)
+      const SAMPLE_CSV = [
+        "period,naziv,vrednost",
+        "2019,Čačak,42",
+        "2019,Šabac,55",
+        "2019,Niš,78",
+        "2019,Novi Sad,92",
+        "2019,Beograd,118",
+        "2019,Užice,39",
+        "2019,Žitište,28",
+        "2019,Đala,22",
+        "2019,Kruševac,49",
+        "2019,Subotica,64",
+        "",
+        "2020,Čačak,54",
+        "2020,Šabac,61",
+        "2020,Niš,88",
+        "2020,Novi Sad,104",
+        "2020,Beograd,125",
+        "2020,Užice,51",
+        "2020,Žitište,37",
+        "2020,Đala,31",
+        "2020,Kruševac,58",
+        "2020,Subotica,70",
+        "",
+        "2021,Čačak,72",
+        "2021,Šabac,68",
+        "2021,Niš,112",
+        "2021,Novi Sad,121",
+        "2021,Beograd,136",
+        "2021,Užice,65",
+        "2021,Žitište,52",
+        "2021,Đala,44",
+        "2021,Kruševac,69",
+        "2021,Subotica,81",
+        "",
+        "2022,Čačak,96",
+        "2022,Šabac,84",
+        "2022,Niš,134",
+        "2022,Novi Sad,142",
+        "2022,Beograd,148",
+        "2022,Užice,88",
+        "2022,Žitište,75",
+        "2022,Đala,61",
+        "2022,Kruševac,79",
+        "2022,Subotica,95",
+        "",
+        "2023,Čačak,124",
+        "2023,Šabac,102",
+        "2023,Niš,152",
+        "2023,Novi Sad,168",
+        "2023,Beograd,162",
+        "2023,Užice,116",
+        "2023,Žitište,98",
+        "2023,Đala,86",
+        "2023,Kruševac,91",
+        "2023,Subotica,109",
+        "",
+        "2024,Čačak,149",
+        "2024,Šabac,118",
+        "2024,Niš,176",
+        "2024,Novi Sad,194",
+        "2024,Beograd,185",
+        "2024,Užice,144",
+        "2024,Žitište,128",
+        "2024,Đala,112",
+        "2024,Kruševac,106",
+        "2024,Subotica,121",
+        "",
+        "2025,Čačak,178",
+        "2025,Šabac,135",
+        "2025,Niš,198",
+        "2025,Novi Sad,221",
+        "2025,Beograd,214",
+        "2025,Užice,171",
+        "2025,Žitište,159",
+        "2025,Đala,143",
+        "2025,Kruševac,124",
+        "2025,Subotica,139"
+      ].join("\n");
+
+      // Clean English demo dataset (SaaS / Tech product adoption index)
+      const SAMPLE_CSV_EN = [
+        "period,name,value",
+        "2019,CloudDocs,38.5",
+        "2019,FlowDesk,52.0",
+        "2019,MetricHub,64.2",
+        "2019,SyncGrid,81.4",
+        "2019,DataPulse,108.0",
+        "2019,NoteStack,41.8",
+        "2019,TeamLoop,29.5",
+        "2019,BuildKit,34.0",
+        "2019,MailCraft,46.7",
+        "2019,AuthGate,58.3",
+        "",
+        "2020,CloudDocs,51.2",
+        "2020,FlowDesk,60.4",
+        "2020,MetricHub,79.0",
+        "2020,SyncGrid,98.6",
+        "2020,DataPulse,116.5",
+        "2020,NoteStack,54.0",
+        "2020,TeamLoop,42.3",
+        "2020,BuildKit,44.8",
+        "2020,MailCraft,53.9",
+        "2020,AuthGate,68.1",
+        "",
+        "2021,CloudDocs,69.8",
+        "2021,FlowDesk,73.2",
+        "2021,MetricHub,99.4",
+        "2021,SyncGrid,118.0",
+        "2021,DataPulse,130.0",
+        "2021,NoteStack,72.6",
+        "2021,TeamLoop,58.9",
+        "2021,BuildKit,61.2",
+        "2021,MailCraft,64.5",
+        "2021,AuthGate,80.4",
+        "",
+        "2022,CloudDocs,91.4",
+        "2022,FlowDesk,86.7",
+        "2022,MetricHub,122.8",
+        "2022,SyncGrid,139.5",
+        "2022,DataPulse,144.2",
+        "2022,NoteStack,94.0",
+        "2022,TeamLoop,77.6",
+        "2022,BuildKit,83.4",
+        "2022,MailCraft,75.2",
+        "2022,AuthGate,96.8",
+        "",
+        "2023,CloudDocs,118.6",
+        "2023,FlowDesk,104.2",
+        "2023,MetricHub,146.0",
+        "2023,SyncGrid,164.8",
+        "2023,DataPulse,158.4",
+        "2023,NoteStack,119.5",
+        "2023,TeamLoop,102.1",
+        "2023,BuildKit,109.0",
+        "2023,MailCraft,89.6",
+        "2023,AuthGate,112.4",
+        "",
+        "2024,CloudDocs,142.0",
+        "2024,FlowDesk,121.8",
+        "2024,MetricHub,171.5",
+        "2024,SyncGrid,192.4",
+        "2024,DataPulse,180.6",
+        "2024,NoteStack,146.2",
+        "2024,TeamLoop,128.4",
+        "2024,BuildKit,136.8",
+        "2024,MailCraft,106.0",
+        "2024,AuthGate,129.5",
+        "",
+        "2025,CloudDocs,168.4",
+        "2025,FlowDesk,139.0",
+        "2025,MetricHub,195.2",
+        "2025,SyncGrid,218.6",
+        "2025,DataPulse,209.0",
+        "2025,NoteStack,174.8",
+        "2025,TeamLoop,156.2",
+        "2025,BuildKit,162.5",
+        "2025,MailCraft,124.8",
+        "2025,AuthGate,148.0"
+      ].join("\n");
+
+      const I18N = {
+        sr: {
+          locale: "sr-Latn-RS",
+          docTitle: "ChartReel — Animator grafikona",
+          secPlayback: "Reprodukcija",
+          play: "Pusti",
+          pause: "Pauziraj",
+          reset: "Resetuj",
+          timeline: "Vremenska linija",
+          tempoPreset: "Profil tempa",
+          tempoSlow: "Sporo",
+          tempoNormal: "Normalno",
+          tempoFast: "Brzo",
+          speed: "Brzina",
+          duration: "Period (sek)",
+          loop: "Ponavljaj automatski od početka",
+          secStyle: "Format i izgled",
+          chartType: "Tip grafikona",
+          chartBar: "Trka stubića",
+          chartLine: "Linijska trka",
+          chartDonut: "Udeo (Donut)",
+          barThickness: "Debljina stubića",
+          aspect: "Odnos stranica",
+          theme: "Tema grafikona",
+          themeLight: "Svetla",
+          themeDark: "Tamna",
+          bgColor: "Pozadina platna",
+          bgColorPickerAria: "Proizvoljna boja pozadine",
+          bgGradient: "Suptilan gradijent pozadine",
+          fontStyle: "Stil fonta",
+          fontSans: "Sans",
+          fontMono: "Mono",
+          fontSerif: "Serif",
+          topNBar: "Broj stubića",
+          topNLine: "Top N linija",
+          topNDonut: "Top N isečaka",
+          palette: "Paleta boja",
+          palettes: {
+            corporate: "Korporativna plava",
+            contrast: "Kontrastna",
+            pastel: "Pastelna",
+            editorial: "Monohromatska / Editorial",
+            vivid_dark: "Vivid Dark (tamna pozadina)",
+            sunset: "Sunset (tamna pozadina)",
+            colorblind: "Colorblind-safe (Okabe-Ito)"
+          },
+          titleLabel: "Naslov",
+          subtitleLabel: "Podnaslov",
+          sourceLabel: "Izvor podataka (opciono)",
+          sourcePlaceholder: "npr. Ilustrativni test podaci",
+          sourcePrefix: "Izvor:",
+          prefixLabel: "Prefiks",
+          prefixPlaceholder: "npr. $, €",
+          suffixLabel: "Sufiks",
+          suffixPlaceholder: "npr. %, M, k",
+          decimalsLabel: "Decimale",
+          decimalsAuto: "Auto",
+          safeZoneLabel: "Safe Zone (9:16)",
+          showProgress: "Prikaži donju liniju napretka u videu",
+          showWatermark: "Diskretni vodeni žig u uglu",
+          secData: "Podaci (CSV / TSV)",
+          csvHintHtml: 'Uski format: <code>period, naziv, vrednost</code> ili široki: <code>naziv, 2020, 2021, ...</code>. Separatori: zarez (<code>,</code>), tačka-zarez (<code>;</code>) i <code>TAB</code>.',
+          csvHelpSummary: "Uputstvo za format tabele",
+          csvHelpLongText: "Uski format (3 kolone):",
+          csvHelpLongEx: "period,naziv,vrednost\n2023,Beograd,162\n2024,Beograd,185",
+          csvHelpWideText: "Široki format (kolone su periodi):",
+          csvHelpWideEx: "naziv,2023,2024\nBeograd,162,185\nNiš,152,176",
+          csvHelpSepText: "Možete direktno nalepiti tabelu iz Excela ili Google Sheets-a (TAB separator) ili učitati .csv, .tsv ili .txt fajl.",
+          applyCsv: "Primeni podatke",
+          loadCsvFile: "Učitaj fajl",
+          sampleSr: "SR primer",
+          sampleEn: "EN primer",
+          secProject: "Projekat (.json)",
+          saveProjectBtn: "Sačuvaj projekat (.json)",
+          loadProjectBtn: "Učitaj projekat (.json)",
+          projectSaved: (filename) => `Projekat sačuvan: ${filename}.`,
+          projectLoaded: (filename) => `Projekat učitan: ${filename}.`,
+          errProjectParse: "Neispravan JSON fajl — nije moguće parsirati projekat.",
+          errProjectInvalid: "Neispravan format projekta (očekuje se JSON objekat).",
+          errProjectSchema: "Nepodržana verzija šeme projekta (očekuje se schemaVersion: 1).",
+          errProjectCsv: (msg) => `Projekat je učitan, ali podaci u tabeli nisu važeći: ${msg}`,
+          secExport: "Video i slika",
+          exportFormat: "Format videa (podržani u pregledaču)",
+          exportFps: "Broj frejmova",
+          exportQuality: "Kvalitet (bitrejt)",
+          qualityOpt65: "6,5 Mbps",
+          webmNote: "Napomena za WebM: neki plejeri ne prikazuju trajanje sirovog WebM fajla, dok platforme pri otpremanju vrše re-enkodovanje.",
+          exportHint: "Snima ceo grafikon sa 1,0 s pauze na početku i 2,0 s na kraju. Tokom izvoza ostavite ovaj tab otvoren i vidljiv.",
+          exportBtn: "Izvezi video",
+          savePngBtn: "Sačuvaj PNG",
+          pngSaved: (filename, w, h) => `PNG sačuvan: ${filename} (${w}×${h}).`,
+          cancelExportBtn: "Otkaži snimanje",
+          exportProgressDefault: "Snimanje u toku…",
+          exportPrep: "Priprema snimanja…",
+          exportStartHold: "Zadržavanje početnog kadra…",
+          exportAnim: "Snimanje animacije…",
+          exportEndHold: "Zadržavanje završnog kadra…",
+          exportFinalize: "Finalizacija fajla…",
+          stageRecording: "snimanje",
+          total: "Ukupno",
+          other: "Ostalo",
+          watermark: "Napravljeno u ChartReel",
+          lineNeed2Title: "Za linijsku trku potrebna su najmanje 2 perioda u CSV podacima.",
+          lineNeed2Sub: 'Dodajte bar još jedan period ili se prebacite na „Trka stubića”.',
+          donutEmpty: "Nema pozitivnih vrednosti za prikaz",
+          sampleTitle: "Primer: Indeks rasta po gradovima",
+          sampleSubtitle: "Ilustrativni podaci • bodovi po godini (č, ć, ž, š, đ)",
+          sampleSource: "Ilustrativni test podaci",
+          formatNarrow: "uski",
+          formatWide: "široki",
+          csvLoaded: (p, i, fmt, sep) => `Učitano: ${p} perioda, ${i} stavki (${fmt} format, separator "${sep}").`,
+          errUnclosedQuote: "Nezatvoren navodnik u redu.",
+          errEmptyCsv: "Polje sa podacima je prazno. Unesite bar jedan red podataka.",
+          errNoSep: (lineNo) => `Red ${lineNo}: nije pronađen separator kolona (koristite ",", ";" ili TAB).`,
+          errLinePrefix: (lineNo, msg) => `Red ${lineNo}: ${msg}`,
+          errMinCols: (lineNo) => `Red ${lineNo}: očekuju se najmanje 3 kolone (npr. period, naziv, vrednost).`,
+          errEmptyHeaderPeriod: (lineNo) => `Red ${lineNo}: naziv perioda u zaglavlju ne sme biti prazan.`,
+          errWideMinRows: "Široki CSV format mora imati zaglavlje i bar jedan red sa vrednostima.",
+          errColCount: (lineNo, exp, got) => `Red ${lineNo}: očekuje se ${exp} kolona, a pronađeno je ${got}.`,
+          errEmptyName: (lineNo) => `Red ${lineNo}: naziv stavke je prazan.`,
+          errBadNumWide: (lineNo, col, val) => `Red ${lineNo}, kolona ${col}: neispravan broj "${val}".`,
+          errOnlyHeader: "CSV sadrži samo zaglavlje, bez redova podataka.",
+          errNarrowCols: (lineNo, got) => `Red ${lineNo}: očekuju se 3 kolone (period, naziv, vrednost), a pronađeno je ${got}.`,
+          errEmptyPeriod: (lineNo) => `Red ${lineNo}: period je prazan.`,
+          errBadNumNarrow: (lineNo, val) => `Red ${lineNo}: neispravna numerička vrednost "${val}".`,
+          errNoValidData: "Nisu pronađeni važeći periodi ili stavke.",
+          errFileRead: (name) => `Greška pri čitanju fajla "${name}".`,
+          errNoExportApi: "Vaš pregledač ne podržava MediaRecorder ili canvas.captureStream API za lokalni izvoz videa. Probajte noviji Chrome ili Edge.",
+          errNoExportFormat: "Nijedan od podržanih video formata (MP4/H.264 ili WebM VP9/VP8) nije dostupan u ovom pregledaču.",
+          errChooseFormat: "Izaberite podržani video format.",
+          errCaptureStart: (msg) => `Greška pri pokretanju captureStream: ${msg}`,
+          errRecorderStart: (msg) => `Greška pri pokretanju MediaRecorder-a: ${msg}`,
+          errRecorderRuntime: "Nepoznata greška pri snimanju videa.",
+          errRecordStartFail: (msg) => `Nije moguće pokrenuti snimanje: ${msg}`,
+          warnCancelled: "Snimanje je otkazano.",
+          errNoChunks: "Snimanje nije proizvelo video podatke.",
+          warnTabHidden: "Tab je sakriven tokom izvoza — vratite se na ovaj tab da video ne bi izgubio kadrove.",
+          warnHiddenSuffix: " (Upozorenje: tab je bio sakriven tokom dela snimanja.)",
+          exportDone: (filename, mb, mime, suffix) => `Izvoz završen: ${filename} (${mb} MB, ${mime}).${suffix}`
+        },
+        en: {
+          locale: "en-US",
+          docTitle: "ChartReel — Animated Chart Maker",
+          secPlayback: "Playback",
+          play: "Play",
+          pause: "Pause",
+          reset: "Reset",
+          timeline: "Timeline",
+          tempoPreset: "Tempo preset",
+          tempoSlow: "Slow",
+          tempoNormal: "Normal",
+          tempoFast: "Fast",
+          speed: "Speed",
+          duration: "Period (sec)",
+          loop: "Loop automatically from start",
+          secStyle: "Format & Style",
+          chartType: "Chart type",
+          chartBar: "Bar chart race",
+          chartLine: "Line race",
+          chartDonut: "Share (Donut)",
+          barThickness: "Bar thickness",
+          aspect: "Aspect ratio",
+          theme: "Chart theme",
+          themeLight: "Light",
+          themeDark: "Dark",
+          bgColor: "Canvas background",
+          bgColorPickerAria: "Custom background color",
+          bgGradient: "Subtle background gradient",
+          fontStyle: "Font style",
+          fontSans: "Sans",
+          fontMono: "Mono",
+          fontSerif: "Serif",
+          topNBar: "Number of bars",
+          topNLine: "Top N lines",
+          topNDonut: "Top N slices",
+          palette: "Color palette",
+          palettes: {
+            corporate: "Corporate Blue",
+            contrast: "High Contrast",
+            pastel: "Pastel",
+            editorial: "Monochrome / Editorial",
+            vivid_dark: "Vivid Dark (dark mode)",
+            sunset: "Sunset (dark mode)",
+            colorblind: "Colorblind-safe (Okabe-Ito)"
+          },
+          titleLabel: "Title",
+          subtitleLabel: "Subtitle",
+          sourceLabel: "Data source (optional)",
+          sourcePlaceholder: "e.g. Illustrative sample data",
+          sourcePrefix: "Source:",
+          prefixLabel: "Prefix",
+          prefixPlaceholder: "e.g. $, €",
+          suffixLabel: "Suffix",
+          suffixPlaceholder: "e.g. %, M, k",
+          decimalsLabel: "Decimals",
+          decimalsAuto: "Auto",
+          safeZoneLabel: "Safe Zone (9:16)",
+          showProgress: "Show bottom progress bar in video",
+          showWatermark: "Subtle corner watermark",
+          secData: "Data (CSV / TSV)",
+          csvHintHtml: 'Long format: <code>period, name, value</code> or wide: <code>name, 2020, 2021, ...</code>. Separators: comma (<code>,</code>), semicolon (<code>;</code>) and <code>TAB</code>.',
+          csvHelpSummary: "Table format guide",
+          csvHelpLongText: "Long format (3 columns):",
+          csvHelpLongEx: "period,name,value\n2023,CloudDocs,118.6\n2024,CloudDocs,142.0",
+          csvHelpWideText: "Wide format (columns are periods):",
+          csvHelpWideEx: "name,2023,2024\nCloudDocs,118.6,142.0\nFlowDesk,104.2,121.8",
+          csvHelpSepText: "Paste directly from Excel or Google Sheets (TAB separator) or load a .csv, .tsv, or .txt file.",
+          applyCsv: "Apply data",
+          loadCsvFile: "Load file",
+          sampleSr: "SR sample",
+          sampleEn: "EN sample",
+          secProject: "Project (.json)",
+          saveProjectBtn: "Save project (.json)",
+          loadProjectBtn: "Load project (.json)",
+          projectSaved: (filename) => `Project saved: ${filename}.`,
+          projectLoaded: (filename) => `Project loaded: ${filename}.`,
+          errProjectParse: "Invalid JSON file — could not parse project.",
+          errProjectInvalid: "Invalid project format (expected a JSON object).",
+          errProjectSchema: "Unsupported project schema version (expected schemaVersion: 1).",
+          errProjectCsv: (msg) => `Project settings loaded, but table data is invalid: ${msg}`,
+          secExport: "Video & Image Export",
+          exportFormat: "Video format (supported by browser)",
+          exportFps: "Frame rate",
+          exportQuality: "Quality (bitrate)",
+          qualityOpt65: "6.5 Mbps",
+          webmNote: "WebM note: some players do not show the duration of raw WebM files, while platforms re-encode on upload.",
+          exportHint: "Records the full animation with a 1.0 s hold at start and 2.0 s hold at end. Keep this tab open and visible during export.",
+          exportBtn: "Export video",
+          savePngBtn: "Save PNG",
+          pngSaved: (filename, w, h) => `PNG saved: ${filename} (${w}×${h}).`,
+          cancelExportBtn: "Cancel recording",
+          exportProgressDefault: "Recording in progress…",
+          exportPrep: "Preparing recording…",
+          exportStartHold: "Holding opening frame…",
+          exportAnim: "Recording animation…",
+          exportEndHold: "Holding closing frame…",
+          exportFinalize: "Finalizing file…",
+          stageRecording: "recording",
+          total: "Total",
+          other: "Other",
+          watermark: "Made with ChartReel",
+          lineNeed2Title: "Line race requires at least 2 periods in the CSV data.",
+          lineNeed2Sub: 'Add at least one more period or switch to "Bar chart race".',
+          donutEmpty: "No positive values to display",
+          sampleTitle: "Sample: SaaS Adoption Index",
+          sampleSubtitle: "Monthly active teams index by product (2019–2025)",
+          sampleSource: "Illustrative sample data",
+          formatNarrow: "long",
+          formatWide: "wide",
+          csvLoaded: (p, i, fmt, sep) => `Loaded: ${p} periods, ${i} items (${fmt} format, separator "${sep}").`,
+          errUnclosedQuote: "Unclosed quote in line.",
+          errEmptyCsv: "Data field is empty. Enter at least one row of data.",
+          errNoSep: (lineNo) => `Line ${lineNo}: no column separator found (use ",", ";" or TAB).`,
+          errLinePrefix: (lineNo, msg) => `Line ${lineNo}: ${msg}`,
+          errMinCols: (lineNo) => `Line ${lineNo}: expected at least 3 columns (e.g. period, name, value).`,
+          errEmptyHeaderPeriod: (lineNo) => `Line ${lineNo}: period name in header must not be empty.`,
+          errWideMinRows: "Wide CSV format must have a header row and at least one data row.",
+          errColCount: (lineNo, exp, got) => `Line ${lineNo}: expected ${exp} columns, found ${got}.`,
+          errEmptyName: (lineNo) => `Line ${lineNo}: item name is empty.`,
+          errBadNumWide: (lineNo, col, val) => `Line ${lineNo}, column ${col}: invalid number "${val}".`,
+          errOnlyHeader: "CSV contains only a header row with no data rows.",
+          errNarrowCols: (lineNo, got) => `Line ${lineNo}: expected 3 columns (period, name, value), found ${got}.`,
+          errEmptyPeriod: (lineNo) => `Line ${lineNo}: period is empty.`,
+          errBadNumNarrow: (lineNo, val) => `Line ${lineNo}: invalid numeric value "${val}".`,
+          errNoValidData: "No valid periods or items found.",
+          errFileRead: (name) => `Error reading file "${name}".`,
+          errNoExportApi: "Your browser does not support MediaRecorder or canvas.captureStream for local video export. Try a recent Chrome or Edge.",
+          errNoExportFormat: "None of the supported video formats (MP4/H.264 or WebM VP9/VP8) are available in this browser.",
+          errChooseFormat: "Please select a supported video format.",
+          errCaptureStart: (msg) => `Error starting captureStream: ${msg}`,
+          errRecorderStart: (msg) => `Error starting MediaRecorder: ${msg}`,
+          errRecorderRuntime: "Unknown error while recording video.",
+          errRecordStartFail: (msg) => `Could not start recording: ${msg}`,
+          warnCancelled: "Recording cancelled.",
+          errNoChunks: "Recording produced no video data.",
+          warnTabHidden: "Tab was hidden during export — return to this tab to avoid dropped frames.",
+          warnHiddenSuffix: " (Warning: tab was hidden during part of the recording.)",
+          exportDone: (filename, mb, mime, suffix) => `Export complete: ${filename} (${mb} MB, ${mime}).${suffix}`
+        }
+      };
+
+      const ASPECT_CONFIG = {
+        "16:9": { w: 1280, h: 720, label: "16:9" },
+        "1:1":  { w: 1080, h: 1080, label: "1:1" },
+        "9:16": { w: 720, h: 1280, label: "9:16" }
+      };
+
+      const PALETTES = {
+        corporate: [
+          "#1d4ed8", "#0284c7", "#0f766e", "#2563eb", "#0369a1",
+          "#3b82f6", "#0891b2", "#1e40af", "#0d9488", "#4f46e5",
+          "#38bdf8", "#1e3a8a", "#0e7490", "#6366f1", "#14b8a6"
+        ],
+        contrast: [
+          "#2563eb", "#0891b2", "#059669", "#d97706", "#dc2626",
+          "#7c3aed", "#db2777", "#4f46e5", "#0d9488", "#ca8a04",
+          "#ea580c", "#65a30d", "#0284c7", "#9333ea", "#e11d48"
+        ],
+        pastel: [
+          "#60a5fa", "#34d399", "#fbbf24", "#f87171", "#a78bfa",
+          "#f472b6", "#22d3ee", "#818cf8", "#4ade80", "#fb923c",
+          "#c084fc", "#38bdf8", "#a3e635", "#e879f9", "#2dd4bf"
+        ],
+        editorial: [
+          "#1e293b", "#475569", "#0f766e", "#64748b", "#334155",
+          "#94a3b8", "#b45309", "#52525b", "#3f3f46", "#71717a",
+          "#27272a", "#0e7490", "#78716c", "#57534e", "#a1a1aa"
+        ],
+        vivid_dark: [
+          "#38bdf8", "#34d399", "#fbbf24", "#fb7185", "#a78bfa",
+          "#22d3ee", "#f472b6", "#facc15", "#60a5fa", "#4ade80",
+          "#fb923c", "#c084fc", "#2dd4bf", "#f87171", "#818cf8"
+        ],
+        sunset: [
+          "#ff6b6b", "#ffa94d", "#ffd43b", "#ff8787", "#da77f2",
+          "#ff922b", "#f783ac", "#fcc419", "#e599f7", "#ff8a65",
+          "#ffd8a8", "#faa2c1", "#b197fc", "#ffe066", "#ffa8a8"
+        ],
+        colorblind: [
+          "#56b4e9", "#e69f00", "#009e73", "#f0e442", "#0072b2",
+          "#d55e00", "#cc79a7", "#999999", "#7fd0ff", "#ffb833",
+          "#22c594", "#fff073", "#3399dd", "#ff7733", "#e5a3c7"
+        ]
+      };
+
+      const BG_SWATCHES = {
+        dark: [
+          { hex: "#09090B", name: "Obsidian" },
+          { hex: "#0B1220", name: "Midnight" },
+          { hex: "#18181B", name: "Charcoal" },
+          { hex: "#161124", name: "Deep Indigo" },
+          { hex: "#091E1C", name: "Dark Petrol" }
+        ],
+        light: [
+          { hex: "#FFFFFF", name: "White" },
+          { hex: "#F7F5F0", name: "Warm Cream" },
+          { hex: "#F1F5F9", name: "Cool Slate" }
+        ]
+      };
+
+      const FONT_STACKS = {
+        sans: 'system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", "Liberation Sans", Arial, sans-serif',
+        mono: 'ui-monospace, "Cascadia Mono", "Segoe UI Mono", SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "DejaVu Sans Mono", monospace',
+        serif: 'Georgia, "Palatino Linotype", "Book Antiqua", Palatino, "Liberation Serif", "DejaVu Serif", "Times New Roman", serif'
+      };
+
+      function normalizeHex(raw, fallback) {
+        const s = String(raw || "").trim();
+        if (/^#[0-9a-fA-F]{6}$/.test(s)) return s.toUpperCase();
+        if (/^#[0-9a-fA-F]{3}$/.test(s)) {
+          return ("#" + s[1] + s[1] + s[2] + s[2] + s[3] + s[3]).toUpperCase();
+        }
+        return (fallback || "#FFFFFF").toUpperCase();
+      }
+
+      function hexToRgb(hex) {
+        const h = normalizeHex(hex, "#FFFFFF").slice(1);
+        return {
+          r: parseInt(h.slice(0, 2), 16),
+          g: parseInt(h.slice(2, 4), 16),
+          b: parseInt(h.slice(4, 6), 16)
+        };
+      }
+
+      function srgbChannelToLinear(c) {
+        const s = c / 255;
+        return s <= 0.04045 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
+      }
+
+      // Standard sRGB relative luminance (WCAG)
+      function getRelativeLuminance(hex) {
+        const { r, g, b } = hexToRgb(hex);
+        return (
+          0.2126 * srgbChannelToLinear(r) +
+          0.7152 * srgbChannelToLinear(g) +
+          0.0722 * srgbChannelToLinear(b)
+        );
+      }
+
+      function getThemeForBg(bgHex) {
+        const bg = normalizeHex(bgHex, "#FFFFFF");
+        const lum = getRelativeLuminance(bg);
+        const isDarkBg = lum < 0.42;
+
+        if (isDarkBg) {
+          const veryDark = lum < 0.05;
+          return {
+            bg,
+            isDarkBg: true,
+            title: "#F8FAFC",
+            subtitle: veryDark ? "#CBD5E1" : "#E2E8F0",
+            label: "#F8FAFC",
+            value: "#E2E8F0",
+            axis: veryDark ? "#94A3B8" : "#CBD5E1",
+            grid: veryDark ? "rgba(248, 250, 252, 0.12)" : "rgba(248, 250, 252, 0.18)",
+            period: veryDark ? "rgba(248, 250, 252, 0.18)" : "rgba(248, 250, 252, 0.24)",
+            periodAccent: "#F8FAFC",
+            watermark: veryDark ? "rgba(226, 232, 240, 0.45)" : "rgba(248, 250, 252, 0.55)",
+            otherSlice: "#64748B",
+            gradTop: "rgba(255, 255, 255, 0.055)",
+            gradBottom: "rgba(0, 0, 0, 0.16)"
+          };
+        }
+
+        const veryLight = lum > 0.78;
+        return {
+          bg,
+          isDarkBg: false,
+          title: "#0F172A",
+          subtitle: veryLight ? "#475569" : "#334155",
+          label: "#0F172A",
+          value: "#1E293B",
+          axis: veryLight ? "#475569" : "#334155",
+          grid: veryLight ? "rgba(15, 23, 42, 0.09)" : "rgba(15, 23, 42, 0.14)",
+          period: veryLight ? "rgba(15, 23, 42, 0.14)" : "rgba(15, 23, 42, 0.18)",
+          periodAccent: "#0F172A",
+          watermark: veryLight ? "rgba(51, 65, 85, 0.55)" : "rgba(15, 23, 42, 0.58)",
+          otherSlice: "#64748B",
+          gradTop: "rgba(255, 255, 255, 0.18)",
+          gradBottom: "rgba(15, 23, 42, 0.055)"
+        };
+      }
+
+      const EXPORT_MIME_CANDIDATES = [
+        { mime: "video/mp4;codecs=avc1", ext: "mp4", label: "MP4 (H.264 / avc1)" },
+        { mime: "video/mp4", ext: "mp4", label: "MP4" },
+        { mime: "video/webm;codecs=vp9", ext: "webm", label: "WebM (VP9)" },
+        { mime: "video/webm;codecs=vp8", ext: "webm", label: "WebM (VP8)" },
+        { mime: "video/webm", ext: "webm", label: "WebM" }
+      ];
+      const EXPORT_START_HOLD_SEC = 1.0;
+      const EXPORT_END_HOLD_SEC = 2.0;
+
+      // DOM elementi
+      const els = {
+        langSwitch: document.getElementById("langSwitch"),
+        secPlaybackTitle: document.getElementById("secPlaybackTitle"),
+        playPauseBtn: document.getElementById("playPauseBtn"),
+        resetBtn: document.getElementById("resetBtn"),
+        timelineSliderLabel: document.getElementById("timelineSliderLabel"),
+        timelineSlider: document.getElementById("timelineSlider"),
+        timelineLabel: document.getElementById("timelineLabel"),
+        tempoPresetLabel: document.getElementById("tempoPresetLabel"),
+        tempoPresetGroup: document.getElementById("tempoPresetGroup"),
+        tempoSlowBtn: document.getElementById("tempoSlowBtn"),
+        tempoNormalBtn: document.getElementById("tempoNormalBtn"),
+        tempoFastBtn: document.getElementById("tempoFastBtn"),
+        speedSelectLabel: document.getElementById("speedSelectLabel"),
+        speedSelect: document.getElementById("speedSelect"),
+        durationInputLabel: document.getElementById("durationInputLabel"),
+        durationInput: document.getElementById("durationInput"),
+        loopCheckbox: document.getElementById("loopCheckbox"),
+        loopCheckboxLabel: document.getElementById("loopCheckboxLabel"),
+        secStyleTitle: document.getElementById("secStyleTitle"),
+        chartTypeFieldLabel: document.getElementById("chartTypeFieldLabel"),
+        chartTypeGroup: document.getElementById("chartTypeGroup"),
+        chartTypeBarBtn: document.getElementById("chartTypeBarBtn"),
+        chartTypeLineBtn: document.getElementById("chartTypeLineBtn"),
+        chartTypeDonutBtn: document.getElementById("chartTypeDonutBtn"),
+        barThicknessField: document.getElementById("barThicknessField"),
+        barThicknessLabel: document.getElementById("barThicknessLabel"),
+        barThicknessSlider: document.getElementById("barThicknessSlider"),
+        barThicknessValue: document.getElementById("barThicknessValue"),
+        aspectFieldLabel: document.getElementById("aspectFieldLabel"),
+        aspectGroup: document.getElementById("aspectGroup"),
+        safeZoneCheckbox: document.getElementById("safeZoneCheckbox"),
+        safeZoneLabel: document.getElementById("safeZoneLabel"),
+        safeZoneOverlay: document.getElementById("safeZoneOverlay"),
+        themeFieldLabel: document.getElementById("themeFieldLabel"),
+        themeGroup: document.getElementById("themeGroup"),
+        themeLightBtn: document.getElementById("themeLightBtn"),
+        themeDarkBtn: document.getElementById("themeDarkBtn"),
+        bgColorFieldLabel: document.getElementById("bgColorFieldLabel"),
+        bgSwatches: document.getElementById("bgSwatches"),
+        bgHexLabel: document.getElementById("bgHexLabel"),
+        bgColorPicker: document.getElementById("bgColorPicker"),
+        bgGradientCheckbox: document.getElementById("bgGradientCheckbox"),
+        bgGradientLabel: document.getElementById("bgGradientLabel"),
+        fontStyleFieldLabel: document.getElementById("fontStyleFieldLabel"),
+        fontStyleGroup: document.getElementById("fontStyleGroup"),
+        fontSansBtn: document.getElementById("fontSansBtn"),
+        fontMonoBtn: document.getElementById("fontMonoBtn"),
+        fontSerifBtn: document.getElementById("fontSerifBtn"),
+        topNInput: document.getElementById("topNInput"),
+        topNLabel: document.getElementById("topNLabel"),
+        paletteSelectLabel: document.getElementById("paletteSelectLabel"),
+        paletteSelect: document.getElementById("paletteSelect"),
+        titleInputLabel: document.getElementById("titleInputLabel"),
+        titleInput: document.getElementById("titleInput"),
+        subtitleInputLabel: document.getElementById("subtitleInputLabel"),
+        subtitleInput: document.getElementById("subtitleInput"),
+        sourceInputLabel: document.getElementById("sourceInputLabel"),
+        sourceInput: document.getElementById("sourceInput"),
+        prefixInputLabel: document.getElementById("prefixInputLabel"),
+        prefixInput: document.getElementById("prefixInput"),
+        suffixInputLabel: document.getElementById("suffixInputLabel"),
+        suffixInput: document.getElementById("suffixInput"),
+        decimalsSelectLabel: document.getElementById("decimalsSelectLabel"),
+        decimalsSelect: document.getElementById("decimalsSelect"),
+        showProgressCheckbox: document.getElementById("showProgressCheckbox"),
+        showProgressLabel: document.getElementById("showProgressLabel"),
+        showWatermarkCheckbox: document.getElementById("showWatermarkCheckbox"),
+        showWatermarkLabel: document.getElementById("showWatermarkLabel"),
+        secDataTitle: document.getElementById("secDataTitle"),
+        csvHint: document.getElementById("csvHint"),
+        csvHelpSummary: document.getElementById("csvHelpSummary"),
+        csvHelpLongText: document.getElementById("csvHelpLongText"),
+        csvHelpLongEx: document.getElementById("csvHelpLongEx"),
+        csvHelpWideText: document.getElementById("csvHelpWideText"),
+        csvHelpWideEx: document.getElementById("csvHelpWideEx"),
+        csvHelpSepText: document.getElementById("csvHelpSepText"),
+        csvInput: document.getElementById("csvInput"),
+        csvFileInput: document.getElementById("csvFileInput"),
+        applyCsvBtn: document.getElementById("applyCsvBtn"),
+        loadCsvFileBtn: document.getElementById("loadCsvFileBtn"),
+        sampleCsvBtn: document.getElementById("sampleCsvBtn"),
+        sampleEnCsvBtn: document.getElementById("sampleEnCsvBtn"),
+        csvStatus: document.getElementById("csvStatus"),
+        secProjectTitle: document.getElementById("secProjectTitle"),
+        projectFileInput: document.getElementById("projectFileInput"),
+        saveProjectBtn: document.getElementById("saveProjectBtn"),
+        loadProjectBtn: document.getElementById("loadProjectBtn"),
+        projectStatus: document.getElementById("projectStatus"),
+        secExportTitle: document.getElementById("secExportTitle"),
+        exportFormatLabel: document.getElementById("exportFormatLabel"),
+        exportFormatSelect: document.getElementById("exportFormatSelect"),
+        exportFpsLabel: document.getElementById("exportFpsLabel"),
+        exportFpsSelect: document.getElementById("exportFpsSelect"),
+        exportQualityLabel: document.getElementById("exportQualityLabel"),
+        exportQualitySelect: document.getElementById("exportQualitySelect"),
+        webmNote: document.getElementById("webmNote"),
+        exportHint: document.getElementById("exportHint"),
+        exportBtn: document.getElementById("exportBtn"),
+        savePngBtn: document.getElementById("savePngBtn"),
+        cancelExportBtn: document.getElementById("cancelExportBtn"),
+        exportProgressWrap: document.getElementById("exportProgressWrap"),
+        exportProgressText: document.getElementById("exportProgressText"),
+        exportProgressPct: document.getElementById("exportProgressPct"),
+        exportProgressFill: document.getElementById("exportProgressFill"),
+        exportStatus: document.getElementById("exportStatus"),
+        stageBox: document.getElementById("stageBox"),
+        stageMeta: document.getElementById("stageMeta"),
+        canvas: document.getElementById("chartCanvas")
+      };
+
+      const ctx = els.canvas.getContext("2d");
+
+      // Stanje aplikacije
+      const state = {
+        lang: "en",
+        dataset: null,
+        chartType: "bar", // "bar" | "line" | "donut"
+        barThickness: 0.60, // [0.45, 0.85] udeo visine reda
+        aspect: "16:9",
+        safeZone: false,
+        theme: "dark",
+        lastBgByTheme: {
+          light: "#FFFFFF",
+          dark: "#0B1220"
+        },
+        bgColor: "#0B1220",
+        bgGradient: true,
+        fontStyle: "sans",
+        palette: "vivid_dark",
+        topN: 8,
+        durationPerPeriod: 2.3,
+        speed: 1,
+        loop: false,
+        title: I18N.en.sampleTitle,
+        subtitle: I18N.en.sampleSubtitle,
+        source: I18N.en.sampleSource,
+        prefix: "",
+        suffix: "",
+        decimalsMode: "auto", // "auto" | "0" | "1"
+        showProgress: els.showProgressCheckbox.checked,
+        showWatermark: els.showWatermarkCheckbox.checked,
+        playing: false,
+        progress: 0, // [0, periods.length - 1]
+        lineSmoothedMax: null,
+        lastFrameTime: null,
+        rafId: null,
+        colorMap: new Map()
+      };
+
+      function tStr() {
+        return I18N[state.lang] || I18N.sr;
+      }
+
+      function getLocale() {
+        return tStr().locale;
+      }
+
+      function getDecimalPlaces() {
+        if (state.decimalsMode === "0") return 0;
+        if (state.decimalsMode === "1") return 1;
+        return state.dataset && state.dataset.hasDecimals ? 1 : 0;
+      }
+
+      function getValueFormatter() {
+        const d = getDecimalPlaces();
+        return new Intl.NumberFormat(getLocale(), {
+          minimumFractionDigits: d,
+          maximumFractionDigits: d
+        });
+      }
+
+      function getIntFormatter() {
+        return new Intl.NumberFormat(getLocale(), {
+          minimumFractionDigits: 0,
+          maximumFractionDigits: 0
+        });
+      }
+
+      function getPctFormatter() {
+        return new Intl.NumberFormat(getLocale(), {
+          minimumFractionDigits: 1,
+          maximumFractionDigits: 1
+        });
+      }
+
+      // Stanje video izvoza
+      const exportState = {
+        supportedFormats: [],
+        active: false,
+        cancelled: false,
+        recorder: null,
+        stream: null,
+        chunks: [],
+        rafId: null,
+        startTime: 0,
+        hiddenWarningShown: false,
+        selectedMime: ""
+      };
+
+      function getActivePalette() {
+        return PALETTES[state.palette] || PALETTES.corporate;
+      }
+
+      function hashColor(name) {
+        if (state.colorMap.has(name)) return state.colorMap.get(name);
+        const palette = getActivePalette();
+        let h = 0;
+        for (let i = 0; i < name.length; i++) {
+          h = (h * 31 + name.charCodeAt(i)) | 0;
+        }
+        const color = palette[Math.abs(h) % palette.length];
+        state.colorMap.set(name, color);
+        return color;
+      }
+
+      function assignColors(items) {
+        const palette = getActivePalette();
+        state.colorMap.clear();
+        const sorted = [...items].sort((a, b) => a.localeCompare(b, "sr"));
+        sorted.forEach((name, idx) => {
+          state.colorMap.set(name, palette[idx % palette.length]);
+        });
+      }
+
+      function easeInOutCubic(t) {
+        return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+      }
+
+      function clamp(val, min, max) {
+        return Math.min(Math.max(val, min), max);
+      }
+
+      function splitCsvLine(line, sep) {
+        const result = [];
+        let cur = "";
+        let inQuotes = false;
+        for (let i = 0; i < line.length; i++) {
+          const ch = line[i];
+          if (ch === '"') {
+            if (inQuotes && line[i + 1] === '"') {
+              cur += '"';
+              i++;
+            } else {
+              inQuotes = !inQuotes;
+            }
+          } else if (ch === sep && !inQuotes) {
+            result.push(cur.trim());
+            cur = "";
+          } else {
+            cur += ch;
+          }
+        }
+        if (inQuotes) {
+          throw new Error(tStr().errUnclosedQuote);
+        }
+        result.push(cur.trim());
+        return result;
+      }
+
+      function countSepOutsideQuotes(line, sep) {
+        let count = 0;
+        let inQuotes = false;
+        for (let i = 0; i < line.length; i++) {
+          const ch = line[i];
+          if (ch === '"') {
+            if (inQuotes && line[i + 1] === '"') {
+              i++;
+            } else {
+              inQuotes = !inQuotes;
+            }
+          } else if (ch === sep && !inQuotes) {
+            count++;
+          }
+        }
+        return count;
+      }
+
+      function parseNumber(raw, sep) {
+        let s = String(raw).trim();
+        if (!s) return NaN;
+        s = s.replace(/\s+/g, "");
+        if (sep === ";") {
+          // Podrži decimalni zarez (npr. 12,5) i hiljade sa tačkom (1.234,5)
+          if (s.includes(",") && s.includes(".")) {
+            s = s.replace(/\./g, "").replace(",", ".");
+          } else if (s.includes(",")) {
+            s = s.replace(",", ".");
+          }
+        }
+        const n = Number(s);
+        return Number.isFinite(n) ? n : NaN;
+      }
+
+      function parseCSV(text) {
+        const tr = tStr();
+        // Ukloni eventualni UTF-8 BOM
+        const cleaned = text.replace(/^\uFEFF/, "");
+        const rawLines = cleaned.split(/\r?\n/);
+        const lines = [];
+        for (let i = 0; i < rawLines.length; i++) {
+          const line = rawLines[i].replace(/\r$/, "");
+          if (line.trim().length > 0) {
+            lines.push({ text: line, lineNo: i + 1 });
+          }
+        }
+
+        if (lines.length === 0) {
+          throw new Error(tr.errEmptyCsv);
+        }
+
+        // Automatska detekcija separatora (TAB, , ili ;)
+        const sample = lines[0].text;
+        const tabCount = countSepOutsideQuotes(sample, "\t");
+        const commaCount = countSepOutsideQuotes(sample, ",");
+        const semiCount = countSepOutsideQuotes(sample, ";");
+        if (tabCount === 0 && commaCount === 0 && semiCount === 0) {
+          throw new Error(tr.errNoSep(lines[0].lineNo));
+        }
+        let sep = ",";
+        if (tabCount >= commaCount && tabCount >= semiCount && tabCount > 0) {
+          sep = "\t";
+        } else if (semiCount > commaCount) {
+          sep = ";";
+        }
+
+        const rows = lines.map(({ text, lineNo }) => {
+          try {
+            return { cols: splitCsvLine(text, sep), lineNo };
+          } catch (err) {
+            throw new Error(tr.errLinePrefix(lineNo, err.message));
+          }
+        });
+
+        const firstCols = rows[0].cols;
+        if (firstCols.length < 3) {
+          throw new Error(tr.errMinCols(rows[0].lineNo));
+        }
+
+        // Detekcija širokog vs. uskog formata:
+        // Uski format ima tačno 3 kolone: period, naziv, vrednost
+        // Široki format ima >= 4 kolone (ili zaglavlje gde su kolone 1..n periodi)
+        const isWide = firstCols.length >= 4;
+
+        const periodOrder = [];
+        const periodSet = new Set();
+        const itemSet = new Set();
+        const dataByPeriod = new Map(); // period -> Map(item -> value)
+        let hasDecimals = false;
+
+        function addRecord(period, name, val) {
+          if (!periodSet.has(period)) {
+            periodSet.add(period);
+            periodOrder.push(period);
+            dataByPeriod.set(period, new Map());
+          }
+          if (Math.abs(val - Math.round(val)) > 1e-9) {
+            hasDecimals = true;
+          }
+          itemSet.add(name);
+          dataByPeriod.get(period).set(name, val);
+        }
+
+        if (isWide) {
+          const periodHeaders = firstCols.slice(1).map((p) => p.trim());
+          if (periodHeaders.some((p) => !p)) {
+            throw new Error(tr.errEmptyHeaderPeriod(rows[0].lineNo));
+          }
+          if (rows.length < 2) {
+            throw new Error(tr.errWideMinRows);
+          }
+          for (let r = 1; r < rows.length; r++) {
+            const { cols, lineNo } = rows[r];
+            if (cols.length !== firstCols.length) {
+              throw new Error(tr.errColCount(lineNo, firstCols.length, cols.length));
+            }
+            const name = cols[0].trim();
+            if (!name) {
+              throw new Error(tr.errEmptyName(lineNo));
+            }
+            for (let c = 1; c < cols.length; c++) {
+              const val = parseNumber(cols[c], sep);
+              if (Number.isNaN(val)) {
+                throw new Error(tr.errBadNumWide(lineNo, c + 1, cols[c]));
+              }
+              addRecord(periodHeaders[c - 1], name, Math.max(0, val));
+            }
+          }
+        } else {
+          // Uski format: period, naziv, vrednost
+          let startIdx = 0;
+          const maybeNum = parseNumber(firstCols[2], sep);
+          if (Number.isNaN(maybeNum)) {
+            // Prvi red je zaglavlje
+            startIdx = 1;
+          }
+          if (startIdx >= rows.length) {
+            throw new Error(tr.errOnlyHeader);
+          }
+          for (let r = startIdx; r < rows.length; r++) {
+            const { cols, lineNo } = rows[r];
+            if (cols.length !== 3) {
+              throw new Error(tr.errNarrowCols(lineNo, cols.length));
+            }
+            const period = cols[0].trim();
+            const name = cols[1].trim();
+            if (!period) {
+              throw new Error(tr.errEmptyPeriod(lineNo));
+            }
+            if (!name) {
+              throw new Error(tr.errEmptyName(lineNo));
+            }
+            const val = parseNumber(cols[2], sep);
+            if (Number.isNaN(val)) {
+              throw new Error(tr.errBadNumNarrow(lineNo, cols[2]));
+            }
+            addRecord(period, name, Math.max(0, val));
+          }
+        }
+
+        if (periodOrder.length === 0 || itemSet.size === 0) {
+          throw new Error(tr.errNoValidData);
+        }
+
+        // Proveri da li su svi periodi čisti brojevi (radi kompatibilnosti)
+        const numericPeriods = periodOrder.map((p) => {
+          const n = Number(p);
+          return /^-?\d+$/.test(p) && Number.isFinite(n) ? n : null;
+        });
+        const allIntegerPeriods = numericPeriods.every((v) => v !== null);
+
+        const items = [...itemSet];
+        const frames = periodOrder.map((period) => {
+          const map = dataByPeriod.get(period);
+          const values = new Map();
+          for (const item of items) {
+            values.set(item, map.has(item) ? map.get(item) : 0);
+          }
+          const ranked = items
+            .map((name) => ({ name, value: values.get(name) }))
+            .sort((a, b) => b.value - a.value || a.name.localeCompare(b.name, getLocale()));
+          const ranks = new Map();
+          ranked.forEach((entry, idx) => ranks.set(entry.name, idx));
+          const maxVal = ranked.length > 0 ? Math.max(ranked[0].value, 1) : 1;
+          return { period, values, ranks, ranked, maxVal };
+        });
+
+        return {
+          periods: periodOrder,
+          numericPeriods: allIntegerPeriods ? numericPeriods : null,
+          items,
+          frames,
+          sep,
+          hasDecimals,
+          format: isWide ? tr.formatWide : tr.formatNarrow
+        };
+      }
+
+      function showStatus(type, message) {
+        els.csvStatus.className = `status show ${type}`;
+        els.csvStatus.textContent = message;
+      }
+
+      function getActiveFontStack() {
+        return FONT_STACKS[state.fontStyle] || FONT_STACKS.sans;
+      }
+
+      function formatValue(val) {
+        const num = Number.isFinite(val) ? val : 0;
+        const isNeg = num < 0;
+        const formatted = getValueFormatter().format(Math.abs(num));
+        const sign = isNeg ? "-" : "";
+        const prefix = state.prefix || "";
+        const suffix = state.suffix || "";
+        return `${sign}${prefix}${formatted}${suffix}`;
+      }
+
+      function formatSourceText(raw) {
+        const cleaned = String(raw || "").trim().replace(/^(izvor|source)\s*:\s*/i, "").trim();
+        if (!cleaned) return "";
+        return `${tStr().sourcePrefix} ${cleaned}`;
+      }
+
+      function niceStep(maxVal, targetTicks) {
+        if (maxVal <= 0) return 1;
+        const raw = maxVal / targetTicks;
+        const pow = Math.pow(10, Math.floor(Math.log10(raw)));
+        const frac = raw / pow;
+        let nice = 1;
+        if (frac <= 1) nice = 1;
+        else if (frac <= 2) nice = 2;
+        else if (frac <= 2.5) nice = 2.5;
+        else if (frac <= 5) nice = 5;
+        else nice = 10;
+        return nice * pow;
+      }
+
+      function getNiceGridLayers(maxVal, targetTicks) {
+        const safe = maxVal > 0 ? maxVal : 1;
+        const raw = safe / targetTicks;
+        const niceSeq = [1, 2, 2.5, 5];
+        const basePow = Math.floor(Math.log10(raw));
+        const frac = raw / Math.pow(10, basePow);
+
+        let idx = niceSeq.length - 1;
+        for (let i = 0; i < niceSeq.length; i++) {
+          if (frac < niceSeq[i]) {
+            idx = i - 1;
+            break;
+          }
+        }
+
+        let stepA;
+        let stepB;
+        if (idx < 0) {
+          stepA = niceSeq[niceSeq.length - 1] * Math.pow(10, basePow - 1);
+          stepB = niceSeq[0] * Math.pow(10, basePow);
+        } else if (idx >= niceSeq.length - 1) {
+          stepA = niceSeq[niceSeq.length - 1] * Math.pow(10, basePow);
+          stepB = niceSeq[0] * Math.pow(10, basePow + 1);
+        } else {
+          stepA = niceSeq[idx] * Math.pow(10, basePow);
+          stepB = niceSeq[idx + 1] * Math.pow(10, basePow);
+        }
+
+        const logRange = Math.log(stepB / stepA);
+        const u = logRange > 0 ? clamp(Math.log(raw / stepA) / logRange, 0, 1) : 0;
+        const fadeStart = 0.65;
+        if (u <= fadeStart) {
+          return [{ step: stepA, alpha: 1 }];
+        }
+        const blend = easeInOutCubic((u - fadeStart) / (1 - fadeStart));
+        return [
+          { step: stepA, alpha: 1 - blend },
+          { step: stepB, alpha: blend }
+        ];
+      }
+
+      function getSmoothedMaxVal(ds, p) {
+        const maxIdx = Math.max(0, ds.frames.length - 1);
+        if (maxIdx === 0) return Math.max(ds.frames[0].maxVal, 1);
+        const i0 = Math.floor(p);
+        const i1 = Math.min(maxIdx, i0 + 1);
+        const t = easeInOutCubic(p - i0);
+        const curMax = ds.frames[i0].maxVal + (ds.frames[i1].maxVal - ds.frames[i0].maxVal) * t;
+        // Blago predviđanje susednog kadra smanjuje nagle skokove X-ose
+        const iPrev = Math.max(0, i0 - 1);
+        const iNext = Math.min(maxIdx, i1 + 1);
+        const prevMax = ds.frames[iPrev].maxVal;
+        const nextMax = ds.frames[iNext].maxVal;
+        const neighborMax = prevMax + (nextMax - prevMax) * t;
+        return Math.max(curMax * 0.85 + neighborMax * 0.15, curMax, 1);
+      }
+
+      function getLineTargetMaxVal(ds, p) {
+        const maxIdx = Math.max(0, ds.frames.length - 1);
+        const clampedP = clamp(p, 0, maxIdx);
+        const i0 = Math.floor(clampedP);
+        const i1 = Math.min(maxIdx, i0 + 1);
+        const frac = clampedP - i0;
+
+        let visibleMax = 0;
+        for (let i = 0; i <= i0; i++) {
+          const fm = ds.frames[i].maxVal;
+          if (fm > visibleMax) visibleMax = fm;
+        }
+        if (i1 > i0 && frac > 0) {
+          const f0 = ds.frames[i0];
+          const f1 = ds.frames[i1];
+          for (const name of ds.items) {
+            const v0 = f0.values.get(name) || 0;
+            const v1 = f1.values.get(name) || 0;
+            const cur = v0 + (v1 - v0) * frac;
+            if (cur > visibleMax) visibleMax = cur;
+          }
+        }
+        // Razuman donji prag ako su vrednosti male
+        return Math.max(visibleMax * 1.08, 1);
+      }
+
+      function getLineSmoothedMaxVal(ds, p) {
+        const target = getLineTargetMaxVal(ds, p);
+        if (state.lineSmoothedMax === null || !Number.isFinite(state.lineSmoothedMax)) {
+          state.lineSmoothedMax = target;
+          return target;
+        }
+        // Glatka interpolacija ka vidljivom maksimumu (brže se širi nego što se skuplja)
+        const factor = target >= state.lineSmoothedMax ? 0.25 : 0.14;
+        state.lineSmoothedMax = state.lineSmoothedMax + (target - state.lineSmoothedMax) * factor;
+        return Math.max(state.lineSmoothedMax, target * 0.995, 1);
+      }
+
+      function resetScaleState() {
+        state.lineSmoothedMax = null;
+      }
+
+      function truncateText(c, text, maxW) {
+        if (maxW <= 0) return "";
+        if (c.measureText(text).width <= maxW) return text;
+        const ellipsis = "…";
+        if (c.measureText(ellipsis).width > maxW) return "";
+        let lo = 0;
+        let hi = text.length;
+        while (lo < hi) {
+          const mid = Math.ceil((lo + hi) / 2);
+          if (c.measureText(text.slice(0, mid) + ellipsis).width <= maxW) {
+            lo = mid;
+          } else {
+            hi = mid - 1;
+          }
+        }
+        return text.slice(0, lo) + ellipsis;
+      }
+
+      function roundRectPath(c, x, y, w, h, r) {
+        const radius = Math.max(0, Math.min(r, w / 2, h / 2));
+        c.beginPath();
+        c.moveTo(x, y);
+        c.lineTo(x + w - radius, y);
+        c.quadraticCurveTo(x + w, y, x + w, y + radius);
+        c.lineTo(x + w, y + h - radius);
+        c.quadraticCurveTo(x + w, y + h, x + w - radius, y + h);
+        c.lineTo(x, y + h);
+        c.closePath();
+      }
+
+      function resizeCanvas() {
+        const cfg = ASPECT_CONFIG[state.aspect];
+        const box = els.stageBox.getBoundingClientRect();
+        const availW = Math.max(120, box.width);
+        const availH = Math.max(120, box.height);
+        const ratio = cfg.w / cfg.h;
+
+        let dispW = availW;
+        let dispH = dispW / ratio;
+        if (dispH > availH) {
+          dispH = availH;
+          dispW = dispH * ratio;
+        }
+
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        els.canvas.style.width = `${Math.floor(dispW)}px`;
+        els.canvas.style.height = `${Math.floor(dispH)}px`;
+        syncSafeZoneUI();
+
+        if (exportState.active) {
+          els.stageMeta.textContent = `${cfg.w} × ${cfg.h} (${cfg.label}) • ${tStr().stageRecording}`;
+          render();
+          return;
+        }
+
+        els.canvas.width = Math.max(1, Math.round(dispW * dpr));
+        els.canvas.height = Math.max(1, Math.round(dispH * dpr));
+
+        els.stageMeta.textContent = `${cfg.w} × ${cfg.h} (${cfg.label})`;
+        render();
+      }
+
+      function updateTimelineUI() {
+        const ds = state.dataset;
+        if (!ds || ds.periods.length === 0) {
+          els.timelineLabel.textContent = "—";
+          return;
+        }
+        const maxIdx = Math.max(0, ds.periods.length - 1);
+        els.timelineSlider.max = String(maxIdx);
+        els.timelineSlider.disabled = maxIdx === 0;
+        els.timelineSlider.value = String(clamp(state.progress, 0, maxIdx));
+        const currentIdx = clamp(Math.floor(clamp(state.progress, 0, maxIdx)), 0, maxIdx);
+        els.timelineLabel.textContent = `${ds.periods[currentIdx]} (${currentIdx + 1}/${ds.periods.length})`;
+      }
+
+      function updatePlayButton() {
+        els.playPauseBtn.textContent = state.playing ? tStr().pause : tStr().play;
+      }
+
+      function render() {
+        drawChartFrame();
+      }
+
+      function drawChartFrame() {
+        const ds = state.dataset;
+        if (!ds) return;
+
+        const cfg = ASPECT_CONFIG[state.aspect];
+        const W = cfg.w;
+        const H = cfg.h;
+        const theme = getThemeForBg(state.bgColor);
+        const fontStack = getActiveFontStack();
+
+        // Mapiraj logičke dimenzije na stvarni Canvas buffer
+        const scaleX = els.canvas.width / W;
+        const scaleY = els.canvas.height / H;
+        ctx.setTransform(scaleX, 0, 0, scaleY, 0, 0);
+
+        // Pozadina (uvek potpuno neprovidna solid boja)
+        ctx.globalAlpha = 1;
+        ctx.fillStyle = theme.bg;
+        ctx.fillRect(0, 0, W, H);
+
+        // Opcioni veoma suptilan radijalni/linearni gradijent (niska providnost)
+        if (state.bgGradient) {
+          const linGrad = ctx.createLinearGradient(0, 0, W, H);
+          linGrad.addColorStop(0, theme.gradTop);
+          linGrad.addColorStop(0.55, "rgba(0, 0, 0, 0)");
+          linGrad.addColorStop(1, theme.gradBottom);
+          ctx.fillStyle = linGrad;
+          ctx.fillRect(0, 0, W, H);
+
+          const radGrad = ctx.createRadialGradient(
+            W * 0.22, H * 0.16, 0,
+            W * 0.22, H * 0.16, Math.max(W, H) * 0.72
+          );
+          radGrad.addColorStop(0, theme.gradTop);
+          radGrad.addColorStop(1, "rgba(0, 0, 0, 0)");
+          ctx.fillStyle = radGrad;
+          ctx.fillRect(0, 0, W, H);
+        }
+
+        // Margine i tipografija prilagođene formatu (16:9, 1:1, 9:16)
+        const isPortrait = state.aspect === "9:16";
+        const isSquare = state.aspect === "1:1";
+
+        const padX = isPortrait ? 44 : 60;
+        const titleSize = isPortrait ? 38 : isSquare ? 42 : 44;
+        const subSize = isPortrait ? 20 : 21;
+        const headerTop = isPortrait ? 52 : 46;
+
+        // Izračunaj trenutni segment i ease-in-out faktor
+        const maxIdx = Math.max(0, ds.frames.length - 1);
+        const p = clamp(state.progress, 0, maxIdx);
+        const i0 = Math.floor(p);
+        const i1 = Math.min(maxIdx, i0 + 1);
+        const rawT = p - i0;
+        const t = easeInOutCubic(rawT);
+
+        // Tekući period vezan za Math.floor (uz bezbedan clamp na poslednji period)
+        // da godina ne skače prerano dok je animacija tek na pola puta
+        const periodIdx = clamp(Math.floor(p), 0, maxIdx);
+        const periodText = ds.frames[periodIdx].period;
+
+        // Naslov (u linijskom režimu ostavi prostor za diskretni period u gornjem desnom uglu)
+        const titleMaxW =
+          state.chartType === "line" ? Math.max(120, W - padX * 2 - (isPortrait ? 130 : 170)) : W - padX * 2;
+        ctx.fillStyle = theme.title;
+        ctx.font = `700 ${titleSize}px ${fontStack}`;
+        ctx.textAlign = "left";
+        ctx.textBaseline = "top";
+        const titleText = state.title.trim() || " ";
+        ctx.fillText(truncateText(ctx, titleText, titleMaxW), padX, headerTop);
+
+        // Podnaslov
+        const subText = state.subtitle.trim();
+        let chartTop = headerTop + titleSize + 36;
+        if (subText) {
+          ctx.fillStyle = theme.subtitle;
+          ctx.font = `400 ${subSize}px ${fontStack}`;
+          ctx.fillText(truncateText(ctx, subText, titleMaxW), padX, headerTop + titleSize + 10);
+          chartTop = headerTop + titleSize + subSize + 44;
+        }
+
+        const chartBottom = H - (isPortrait ? 148 : 82);
+        const chartHeight = Math.max(120, chartBottom - chartTop);
+
+        const layout = {
+          ds,
+          W,
+          H,
+          theme,
+          fontStack,
+          isPortrait,
+          isSquare,
+          padX,
+          headerTop,
+          titleSize,
+          chartTop,
+          chartBottom,
+          chartHeight,
+          maxIdx,
+          p,
+          i0,
+          i1,
+          rawT,
+          t,
+          periodText
+        };
+
+        if (state.chartType === "line") {
+          renderLineChartFrame(layout);
+        } else if (state.chartType === "donut") {
+          renderDonutChartFrame(layout);
+        } else {
+          renderBarChartFrame(layout);
+        }
+
+        // Izvor podataka u donjem levom uglu
+        const sourceText = formatSourceText(state.source);
+        const footerBaseline = state.showProgress ? H - 25 : H - 18;
+        if (sourceText) {
+          const sourceMaxW = (W - padX * 2) * 0.65;
+          ctx.fillStyle = theme.subtitle;
+          ctx.font = `400 ${isPortrait ? 14 : 13}px ${fontStack}`;
+          ctx.textAlign = "left";
+          ctx.textBaseline = "bottom";
+          ctx.globalAlpha = 0.88;
+          ctx.fillText(truncateText(ctx, sourceText, sourceMaxW), padX, footerBaseline);
+          ctx.globalAlpha = 1;
+        }
+
+        // Opcioni diskretni vodeni žig u donjem desnom uglu
+        if (state.showWatermark) {
+          ctx.fillStyle = theme.watermark;
+          ctx.font = `500 12px ${fontStack}`;
+          ctx.textAlign = "right";
+          ctx.textBaseline = "bottom";
+          ctx.globalAlpha = 0.9;
+          ctx.fillText(tStr().watermark, W - padX, footerBaseline);
+          ctx.globalAlpha = 1;
+        }
+
+        // Opcioni tanki indikator napretka na samom dnu
+        if (state.showProgress) {
+          const progressRatio = maxIdx > 0 ? p / maxIdx : 1;
+          ctx.fillStyle = theme.grid;
+          ctx.fillRect(padX, H - 16, W - padX * 2, 5);
+          ctx.fillStyle = theme.periodAccent;
+          ctx.fillRect(padX, H - 16, (W - padX * 2) * progressRatio, 5);
+        }
+      }
+
+      function renderBarChartFrame(layout) {
+        const {
+          ds, W, H, theme, fontStack, isPortrait, isSquare, padX,
+          chartTop, chartBottom, chartHeight,
+          i0, i1, t, p, periodText
+        } = layout;
+
+        ctx.save();
+
+        const f0 = ds.frames[i0];
+        const f1 = ds.frames[i1];
+
+        // Izračunaj najduži naziv za levi prostor oznaka
+        const topN = clamp(Math.floor(state.topN), 3, Math.min(15, ds.items.length));
+        const slotHeight = chartHeight / topN;
+        const barThickness = clamp(Number(state.barThickness) || 0.60, 0.45, 0.85);
+        const barHeight = Math.max(8, slotHeight * barThickness);
+        const barRadius = Math.min(6, barHeight / 2);
+        const labelFontSize = clamp(Math.round(barHeight * 0.48), 11, 24);
+        const valueFontSize = clamp(Math.round(barHeight * 0.45), 11, 23);
+
+        ctx.font = `600 ${labelFontSize}px ${fontStack}`;
+        let maxLabelW = 100;
+        for (const name of ds.items) {
+          const w = ctx.measureText(name).width;
+          if (w > maxLabelW) maxLabelW = w;
+        }
+        const labelColW = clamp(maxLabelW + 18, 90, isPortrait ? W * 0.28 : W * 0.22);
+        const valuePadRight = isPortrait ? 105 : 130;
+
+        const plotLeft = padX + labelColW;
+        const plotRight = W - padX - valuePadRight;
+        const plotWidth = Math.max(100, plotRight - plotLeft);
+
+        // Glatko interpolirana maksimalna vrednost za X-osu
+        const maxVal = getSmoothedMaxVal(ds, p) * 1.06;
+        const safeMax = maxVal > 0 ? maxVal : 1;
+
+        // Mreža i X-osa na vrhu grafikona sa glatkim crossfade-om koraka
+        const tickCount = isPortrait ? 4 : 6;
+        const gridLayers = getNiceGridLayers(safeMax, tickCount);
+        const tickAlphaMap = new Map();
+        for (const layer of gridLayers) {
+          for (let tick = 0; tick <= safeMax * 1.001; tick += layer.step) {
+            const x = plotLeft + (tick / safeMax) * plotWidth;
+            if (x > plotRight + 24) break;
+            const key = Math.round(tick * 1000) / 1000;
+            const prev = tickAlphaMap.get(key);
+            if (!prev || layer.alpha > prev.alpha) {
+              tickAlphaMap.set(key, { tick: key, x, alpha: layer.alpha });
+            }
+          }
+        }
+
+        ctx.font = `500 14px ${fontStack}`;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "bottom";
+
+        const intFmt = getIntFormatter();
+        for (const item of tickAlphaMap.values()) {
+          if (item.alpha <= 0.01) continue;
+          ctx.globalAlpha = item.alpha;
+
+          ctx.strokeStyle = theme.grid;
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.moveTo(item.x, chartTop - 6);
+          ctx.lineTo(item.x, chartBottom);
+          ctx.stroke();
+
+          ctx.fillStyle = theme.axis;
+          ctx.fillText(intFmt.format(item.tick), item.x, chartTop - 10);
+        }
+        ctx.globalAlpha = 1;
+
+        // Interpolacija vrednosti i redosleda (rank) za svaku stavku
+        const entries = ds.items.map((name) => {
+          const v0 = f0.values.get(name) || 0;
+          const v1 = f1.values.get(name) || 0;
+          const r0 = f0.ranks.get(name);
+          const r1 = f1.ranks.get(name);
+
+          const value = v0 + (v1 - v0) * t;
+          const rank = r0 + (r1 - r0) * t;
+          return { name, value, rank, color: hashColor(name) };
+        });
+
+        // Crtaj prvo niži rang / manju vrednost da vodeći stubić pri preticanju uvek bude na vrhu
+        entries.sort((a, b) => {
+          if (Math.abs(b.rank - a.rank) > 1e-4) return b.rank - a.rank;
+          if (Math.abs(a.value - b.value) > 1e-4) return a.value - b.value;
+          return a.name.localeCompare(b.name, "sr");
+        });
+
+        // Strogi clip oko zone stubića (ne prelazi na naslov, X-osu, brojač perioda niti donju ivicu)
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(padX - 4, chartTop, W - (padX - 4) * 2, chartHeight);
+        ctx.clip();
+
+        for (const item of entries) {
+          if (item.rank > topN + 0.15) continue;
+
+          // Glatko pojavljivanje/nestajanje (fade-in / fade-out) pri ulasku i izlasku iz Top N
+          let alpha = 1;
+          if (item.rank > topN - 0.85) {
+            alpha = clamp((topN + 0.05 - item.rank) / 0.9, 0, 1);
+          }
+          if (alpha <= 0.01) continue;
+
+          const yCenter = chartTop + item.rank * slotHeight + slotHeight / 2;
+          const yTop = yCenter - barHeight / 2;
+          const barW = Math.max(0, (item.value / safeMax) * plotWidth);
+
+          ctx.globalAlpha = alpha;
+
+          // Stubić sa tankim okvirom u boji pozadine (2px) radi jasnog razdvajanja pri ukrštanju
+          ctx.fillStyle = item.color;
+          roundRectPath(ctx, plotLeft, yTop, Math.max(barW, 2), barHeight, barRadius);
+          ctx.fill();
+          ctx.strokeStyle = theme.bg;
+          ctx.lineWidth = Math.min(2, Math.max(1, barHeight * 0.08));
+          ctx.stroke();
+
+          // Naziv levo od stubića
+          ctx.fillStyle = theme.label;
+          ctx.font = `600 ${labelFontSize}px ${fontStack}`;
+          ctx.textAlign = "right";
+          ctx.textBaseline = "middle";
+          ctx.fillText(truncateText(ctx, item.name, labelColW - 18), plotLeft - 14, yCenter);
+
+          // Formatirana vrednost desno od stubića
+          const valueMaxW = Math.max(40, W - padX - (plotLeft + barW + 10));
+          ctx.fillStyle = theme.value;
+          ctx.font = `600 ${valueFontSize}px ${fontStack}`;
+          ctx.textAlign = "left";
+          ctx.textBaseline = "middle";
+          ctx.fillText(truncateText(ctx, formatValue(item.value), valueMaxW), plotLeft + barW + 10, yCenter);
+        }
+
+        ctx.restore();
+        ctx.globalAlpha = 1;
+
+        // Veliki brojač trenutnog perioda na dnu desno
+        const periodSize = isPortrait ? 82 : isSquare ? 94 : 104;
+        ctx.fillStyle = theme.period;
+        ctx.font = `800 ${periodSize}px ${fontStack}`;
+        ctx.textAlign = "right";
+        ctx.textBaseline = "bottom";
+        const periodX = W - padX;
+        const periodY = H - (isPortrait ? 52 : 42);
+        ctx.fillText(periodText, periodX, periodY);
+
+        ctx.restore();
+      }
+
+      function renderLineChartFrame(layout) {
+        const {
+          ds, W, theme, fontStack, isPortrait, isSquare, padX, headerTop, titleSize,
+          chartTop, chartBottom, chartHeight,
+          maxIdx, p, i0, i1, rawT, periodText
+        } = layout;
+
+        ctx.save();
+
+        // Ako CSV ima samo 1 period, prikaži jasnu poruku umesto greške ili deljenja nulom
+        if (ds.periods.length < 2) {
+          ctx.fillStyle = theme.subtitle;
+          ctx.font = `600 ${isPortrait ? 24 : 26}px ${fontStack}`;
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText(
+            tStr().lineNeed2Title,
+            W / 2,
+            chartTop + chartHeight / 2 - 14,
+            W - padX * 2
+          );
+          ctx.font = `400 ${isPortrait ? 17 : 18}px ${fontStack}`;
+          ctx.fillStyle = theme.axis;
+          ctx.fillText(
+            tStr().lineNeed2Sub,
+            W / 2,
+            chartTop + chartHeight / 2 + 24,
+            W - padX * 2
+          );
+          ctx.restore();
+          return;
+        }
+
+        // Diskretni period u gornjem desnom uglu (van desnih oznaka linija)
+        const periodSize = isPortrait ? 34 : isSquare ? 38 : 42;
+        ctx.fillStyle = theme.periodAccent;
+        ctx.globalAlpha = 0.28;
+        ctx.font = `800 ${periodSize}px ${fontStack}`;
+        ctx.textAlign = "right";
+        ctx.textBaseline = "top";
+        ctx.fillText(periodText, W - padX, headerTop + Math.max(0, (titleSize - periodSize) * 0.35));
+        ctx.globalAlpha = 1;
+
+        // Rezerviši levu marginu za Y-osu i desnu marginu za direktne oznake (do 100% napretka)
+        const yAxisW = isPortrait ? 64 : 78;
+        const rightMarginW = isPortrait ? 186 : isSquare ? 226 : 248;
+        const lineTop = chartTop + 14;
+        const lineBottom = chartBottom - 26;
+        const lineHeight = Math.max(100, lineBottom - lineTop);
+
+        const plotLeft = padX + yAxisW;
+        const plotRight = W - padX - rightMarginW;
+        const plotWidth = Math.max(120, plotRight - plotLeft);
+
+        // Glatka interpolacija maksimalne vrednosti za Y-osu (prema vidljivim podacima)
+        const safeMax = getLineSmoothedMaxVal(ds, p);
+        const yForValue = (val) => lineBottom - (val / safeMax) * lineHeight;
+        const xForIndex = (idx) => plotLeft + (idx / maxIdx) * plotWidth;
+
+        // Horizontalne mrežne linije i Y-osa
+        const tickCount = isPortrait ? 4 : 5;
+        const gridLayers = getNiceGridLayers(safeMax, tickCount);
+        const yTickMap = new Map();
+        for (const layer of gridLayers) {
+          for (let tick = 0; tick <= safeMax * 1.001; tick += layer.step) {
+            const y = yForValue(tick);
+            if (y < lineTop - 16) break;
+            const key = Math.round(tick * 1000) / 1000;
+            const prev = yTickMap.get(key);
+            if (!prev || layer.alpha > prev.alpha) {
+              yTickMap.set(key, { tick: key, y, alpha: layer.alpha });
+            }
+          }
+        }
+
+        ctx.font = `500 ${isPortrait ? 13 : 14}px ${fontStack}`;
+        ctx.textAlign = "right";
+        ctx.textBaseline = "middle";
+        const intFmt = getIntFormatter();
+        for (const item of yTickMap.values()) {
+          if (item.alpha <= 0.01) continue;
+          ctx.globalAlpha = item.alpha;
+
+          ctx.strokeStyle = theme.grid;
+          ctx.lineWidth = item.tick === 0 ? 1.8 : 1.25;
+          ctx.beginPath();
+          ctx.moveTo(plotLeft, item.y);
+          ctx.lineTo(plotRight, item.y);
+          ctx.stroke();
+
+          ctx.fillStyle = theme.axis;
+          ctx.fillText(intFmt.format(item.tick), plotLeft - 12, item.y);
+        }
+        ctx.globalAlpha = 1;
+
+        // X-osa: ravnomerno raspoređeni svi periodi s leva nadesno
+        const minPeriodGapPx = isPortrait ? 58 : 68;
+        const maxVisiblePeriodLabels = Math.max(2, Math.floor(plotWidth / minPeriodGapPx) + 1);
+        const periodStep = Math.max(1, Math.ceil((ds.periods.length - 1) / (maxVisiblePeriodLabels - 1)));
+
+        ctx.font = `500 ${isPortrait ? 13 : 14}px ${fontStack}`;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "top";
+        ctx.fillStyle = theme.axis;
+
+        for (let i = 0; i < ds.periods.length; i++) {
+          const isEdge = i === 0 || i === ds.periods.length - 1;
+          const showLabel = isEdge || i % periodStep === 0;
+          if (!showLabel) continue;
+          // Izbegni preklapanje pretposlednje i poslednje oznake
+          if (!isEdge && i + periodStep > ds.periods.length - 1) {
+            const distToLast = xForIndex(ds.periods.length - 1) - xForIndex(i);
+            if (distToLast < minPeriodGapPx * 0.75) continue;
+          }
+          const x = xForIndex(i);
+          ctx.strokeStyle = theme.grid;
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          ctx.moveTo(x, lineBottom);
+          ctx.lineTo(x, lineBottom + 6);
+          ctx.stroke();
+
+          ctx.fillText(ds.periods[i], x, lineBottom + 10);
+        }
+
+        // Izračunaj trenutne vrednosti i tačan X-vrh za svaku stavku
+        const f0 = ds.frames[i0];
+        const f1 = ds.frames[i1];
+        const tipX = xForIndex(p);
+
+        const topN = clamp(Math.floor(state.topN), 3, Math.min(15, ds.items.length));
+        const seriesList = ds.items.map((name) => {
+          const v0 = f0.values.get(name) || 0;
+          const v1 = f1.values.get(name) || 0;
+          const currentValue = v0 + (v1 - v0) * rawT;
+          return {
+            name,
+            color: hashColor(name),
+            currentValue,
+            tipY: yForValue(currentValue)
+          };
+        });
+
+        // Sortiraj po trenutnoj vrednosti (stabilno po nazivu) radi određivanja lidera i Top N
+        const rankedNow = [...seriesList].sort(
+          (a, b) => b.currentValue - a.currentValue || a.name.localeCompare(b.name, "sr")
+        );
+        const topSet = new Set(rankedNow.slice(0, topN).map((s) => s.name));
+        const leaderName = rankedNow.length > 0 ? rankedNow[0].name : null;
+
+        // Prigušena vertikalna linija napretka na trenutnom X-vrhu
+        if (p > 0) {
+          ctx.save();
+          ctx.strokeStyle = theme.axis;
+          ctx.globalAlpha = 0.28;
+          ctx.lineWidth = 1.25;
+          ctx.setLineDash([4, 4]);
+          ctx.beginPath();
+          ctx.moveTo(tipX, lineTop);
+          ctx.lineTo(tipX, lineBottom);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // Crtanje linija unutar strogog ctx.clip() okvira
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(plotLeft - 2, lineTop - 10, plotWidth + 6, lineHeight + 16);
+        ctx.clip();
+
+        ctx.lineJoin = "round";
+        ctx.lineCap = "round";
+
+        // Prvo crtamo prigušene stavke van Top N, zatim Top N (lider na samom vrhu)
+        const drawOrder = [...seriesList].sort((a, b) => {
+          const aTop = topSet.has(a.name) ? 1 : 0;
+          const bTop = topSet.has(b.name) ? 1 : 0;
+          if (aTop !== bTop) return aTop - bTop;
+          const aLead = a.name === leaderName ? 1 : 0;
+          const bLead = b.name === leaderName ? 1 : 0;
+          if (aLead !== bLead) return aLead - bLead;
+          return a.currentValue - b.currentValue || a.name.localeCompare(b.name, "sr");
+        });
+
+        for (const s of drawOrder) {
+          const inTop = topSet.has(s.name);
+          const isLeader = s.name === leaderName;
+
+          ctx.strokeStyle = s.color;
+          ctx.lineWidth = !inTop ? 1.5 : isLeader ? 4 : 2.5;
+          ctx.globalAlpha = !inTop ? 0.22 : isLeader ? 1 : 0.88;
+
+          ctx.beginPath();
+          ctx.moveTo(xForIndex(0), yForValue(ds.frames[0].values.get(s.name) || 0));
+          for (let i = 1; i <= i0; i++) {
+            ctx.lineTo(xForIndex(i), yForValue(ds.frames[i].values.get(s.name) || 0));
+          }
+          if (p > i0) {
+            ctx.lineTo(tipX, s.tipY);
+          }
+          ctx.stroke();
+        }
+
+        ctx.restore();
+        ctx.globalAlpha = 1;
+
+        // Tačke na trenutnom vrhu (vidljive i na progress = 0) — van clip okvira da se ne seku na ivicama
+        for (const s of drawOrder) {
+          if (!topSet.has(s.name)) continue;
+          const isLeader = s.name === leaderName;
+          const radius = isLeader ? 5.5 : 4;
+
+          ctx.fillStyle = s.color;
+          ctx.strokeStyle = theme.bg;
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(tipX, s.tipY, radius, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        }
+
+        // Direktne oznake (Naziv + formatirana vrednost) koje prate trenutni X-vrh linije
+        // Desna margina ostaje rezervisana do 100% napretka
+        const labelOffsetX = 12;
+        const labelStartX = tipX + labelOffsetX;
+        const maxLabelAvailW = Math.max(40, W - padX - labelStartX);
+        const baseFontSize = isPortrait ? 14 : 15;
+
+        const labelItems = rankedNow
+          .filter((s) => topSet.has(s.name))
+          .map((s) => ({
+            name: s.name,
+            color: s.color,
+            value: s.currentValue,
+            isLeader: s.name === leaderName,
+            targetY: clamp(s.tipY, lineTop, lineBottom),
+            y: clamp(s.tipY, lineTop, lineBottom)
+          }));
+
+        // Stabilno sortiranje po (y, name) da nema treperenja kod jednakih vrednosti
+        labelItems.sort(
+          (a, b) => a.targetY - b.targetY || a.name.localeCompare(b.name, "sr")
+        );
+
+        // Ograniči minGap prema visini grafikona i broju vidljivih stavki
+        // Na kraćim visinama platna (16:9 i 1:1) koristi blago veći razmak za bolju čitljivost
+        const desiredGap = isPortrait ? baseFontSize + 7 : baseFontSize + 10;
+        const maxPossibleGap =
+          labelItems.length > 1 ? lineHeight / (labelItems.length - 1) : lineHeight;
+        const minGap = Math.min(desiredGap, maxPossibleGap);
+
+        // Par prolaza za razmicanje sudara (odozgo nadole, zatim odozdo nagore)
+        if (labelItems.length > 1) {
+          for (let pass = 0; pass < 3; pass++) {
+            for (let i = 1; i < labelItems.length; i++) {
+              const prev = labelItems[i - 1];
+              const cur = labelItems[i];
+              if (cur.y - prev.y < minGap) {
+                const overlap = minGap - (cur.y - prev.y);
+                prev.y -= overlap * 0.5;
+                cur.y += overlap * 0.5;
+              }
+            }
+            // Drži sve unutar [lineTop, lineBottom]
+            if (labelItems[0].y < lineTop) {
+              labelItems[0].y = lineTop;
+              for (let i = 1; i < labelItems.length; i++) {
+                if (labelItems[i].y < labelItems[i - 1].y + minGap) {
+                  labelItems[i].y = labelItems[i - 1].y + minGap;
+                }
+              }
+            }
+            const lastIdx = labelItems.length - 1;
+            if (labelItems[lastIdx].y > lineBottom) {
+              labelItems[lastIdx].y = lineBottom;
+              for (let i = lastIdx - 1; i >= 0; i--) {
+                if (labelItems[i].y > labelItems[i + 1].y - minGap) {
+                  labelItems[i].y = labelItems[i + 1].y - minGap;
+                }
+              }
+            }
+          }
+        }
+
+        // Crtaj tanke spojnice (ako se oznaka pomerila od svoje tačke) i tekst oznaka
+        ctx.textBaseline = "middle";
+        ctx.textAlign = "left";
+
+        for (const item of labelItems) {
+          const moved = Math.abs(item.y - item.targetY) > 2.5;
+          if (moved) {
+            ctx.save();
+            ctx.strokeStyle = item.color;
+            ctx.globalAlpha = item.isLeader ? 0.8 : 0.6;
+            ctx.lineWidth = 1.25;
+            ctx.beginPath();
+            ctx.moveTo(tipX + (item.isLeader ? 6 : 4.5), item.targetY);
+            ctx.lineTo(labelStartX - 3, item.y);
+            ctx.stroke();
+            ctx.restore();
+          }
+
+          const fontSize = item.isLeader ? baseFontSize + 1 : baseFontSize;
+          const weight = item.isLeader ? "700" : "600";
+          ctx.font = `${weight} ${fontSize}px ${fontStack}`;
+
+          const valStr = ` ${formatValue(item.value)}`;
+          const valW = ctx.measureText(valStr).width;
+          const nameMaxW = Math.max(24, maxLabelAvailW - valW);
+          const displayName = truncateText(ctx, item.name, nameMaxW);
+
+          ctx.globalAlpha = item.isLeader ? 1 : 0.92;
+          ctx.fillStyle = item.isLeader ? theme.title : item.color;
+          ctx.fillText(displayName, labelStartX, item.y);
+
+          const nameW = ctx.measureText(displayName).width;
+          ctx.font = `${item.isLeader ? "700" : "500"} ${fontSize}px ${fontStack}`;
+          ctx.fillStyle = item.isLeader ? theme.label : theme.value;
+          ctx.fillText(valStr, labelStartX + nameW, item.y);
+        }
+
+        ctx.restore();
+      }
+
+      function renderDonutChartFrame(layout) {
+        const {
+          ds, W, theme, fontStack, isPortrait, isSquare, padX,
+          chartTop, chartBottom, chartHeight,
+          i0, i1, t, periodText
+        } = layout;
+
+        ctx.save();
+
+        const f0 = ds.frames[i0];
+        const f1 = ds.frames[i1];
+        const contentW = W - padX * 2;
+        const donutAreaTop = chartTop + 6;
+        const donutAreaBottom = chartBottom - (isPortrait ? 4 : 8);
+        const donutAreaH = Math.max(120, donutAreaBottom - donutAreaTop);
+
+        // Bezbedna interpolacija (negativne vrednosti i NaN -> 0)
+        const positiveItems = [];
+        for (const name of ds.items) {
+          const raw0 = f0.values.get(name);
+          const raw1 = f1.values.get(name);
+          const v0 = Number.isFinite(raw0) ? Math.max(0, raw0) : 0;
+          const v1 = Number.isFinite(raw1) ? Math.max(0, raw1) : 0;
+          const interp = v0 + (v1 - v0) * t;
+          const safeVal = Number.isFinite(interp) ? Math.max(0, interp) : 0;
+          if (safeVal > 1e-9) {
+            positiveItems.push({
+              name,
+              value: safeVal,
+              color: hashColor(name),
+              isOther: false
+            });
+          }
+        }
+
+        // Sortiraj opadajuće po vrednosti (stabilno po nazivu)
+        positiveItems.sort(
+          (a, b) => b.value - a.value || a.name.localeCompare(b.name, "sr")
+        );
+
+        const topN = clamp(Math.floor(state.topN), 3, 15);
+        const slices = positiveItems.slice(0, topN);
+        let otherSum = 0;
+        for (let i = topN; i < positiveItems.length; i++) {
+          otherSum += positiveItems[i].value;
+        }
+        if (otherSum > 1e-9) {
+          slices.push({
+            name: tStr().other,
+            value: otherSum,
+            color: theme.otherSlice,
+            isOther: true
+          });
+        }
+
+        const total = slices.reduce((acc, s) => acc + s.value, 0);
+
+        // Odredi poziciju prstena i legendarnog bloka prema odnosu stranica
+        let cx, cy, outerRadius, innerRadius;
+        let legendBox = null;
+        const pctFmt = getPctFormatter();
+
+        if (!isPortrait && !isSquare) {
+          // 16:9: kompaktniji prsten + legenda, horizontalno centrirani kao celina
+          const ringSize = Math.min(contentW * 0.44, donutAreaH);
+          outerRadius = Math.max(48, ringSize * 0.46);
+          innerRadius = outerRadius * 0.58;
+          const ringVisualW = outerRadius * 2;
+          const gapBetween = 48;
+          const maxLegendW = Math.max(180, contentW - ringVisualW - gapBetween);
+          const count = Math.max(1, slices.length);
+          const cols = count > 10 && donutAreaH - 16 < count * 34 ? 2 : 1;
+          const rows = Math.ceil(count / cols);
+          const rowH = Math.min(44, (donutAreaH - 16) / rows);
+          const fontSize = clamp(Math.floor(rowH * 0.44), 11, 18);
+          const pctFontSize = Math.max(10, fontSize - 1);
+          const swatchSize = clamp(Math.round(fontSize * 0.72), 8, 14);
+          const swatchGap = clamp(Math.round(fontSize * 0.55), 6, 10);
+          const colGap = cols === 2 ? 28 : 0;
+
+          // Proceni stvarnu potrebnu širinu kolone da ne ostaje prevelika praznina
+          let maxNameW = 80;
+          let maxRightW = 90;
+          for (const s of slices) {
+            ctx.font = `${s.isOther ? "500" : "600"} ${fontSize}px ${fontStack}`;
+            const nw = ctx.measureText(s.name).width;
+            if (nw > maxNameW) maxNameW = nw;
+            const pct = total > 1e-9 ? (s.value / total) * 100 : 0;
+            const rt = `${pctFmt.format(pct)}% • ${formatValue(s.value)}`;
+            ctx.font = `600 ${pctFontSize}px ${fontStack}`;
+            const rw = ctx.measureText(rt).width;
+            if (rw > maxRightW) maxRightW = rw;
+          }
+          const idealColW = clamp(
+            Math.ceil(swatchSize + swatchGap + maxNameW + 24 + maxRightW),
+            210,
+            cols === 1 ? 420 : 310
+          );
+          const legendW = clamp(idealColW * cols + colGap * (cols - 1), 210, maxLegendW);
+          const groupW = ringVisualW + gapBetween + legendW;
+          const groupStartX = padX + Math.max(0, (contentW - groupW) / 2);
+
+          cx = groupStartX + outerRadius;
+          cy = donutAreaTop + donutAreaH * 0.5;
+          legendBox = {
+            x: groupStartX + ringVisualW + gapBetween,
+            y: donutAreaTop + 8,
+            w: legendW,
+            h: Math.max(80, donutAreaH - 16)
+          };
+        } else {
+          // 1:1 i 9:16: prsten gore/sredina + kompaktna legenda u 1–2 kolone ispod prstena
+          const count = Math.max(1, slices.length);
+          const colsEst = count <= 5 ? 1 : 2;
+          const rowsEst = Math.ceil(count / colsEst);
+          const idealLegendH = isPortrait
+            ? clamp(rowsEst * 42 + 12, 90, donutAreaH * 0.44)
+            : clamp(rowsEst * 38 + 12, 90, donutAreaH * 0.40);
+          const ringGap = isPortrait ? 28 : 24;
+          const ringAvailH = Math.max(140, donutAreaH - idealLegendH - ringGap);
+          outerRadius = Math.max(54, Math.min(contentW * 0.44, ringAvailH * 0.47));
+          innerRadius = outerRadius * 0.58;
+          cx = W / 2;
+          cy = donutAreaTop + ringAvailH * 0.5;
+          const legendTop = donutAreaTop + ringAvailH + ringGap;
+          legendBox = {
+            x: padX,
+            y: legendTop,
+            w: contentW,
+            h: Math.max(60, donutAreaBottom - legendTop)
+          };
+        }
+
+        // Ako su sve vrednosti 0 -> neutralan prsten i poruka bez deljenja nulom
+        if (total <= 1e-9 || slices.length === 0) {
+          const emptyCx = W / 2;
+          const emptyCy = donutAreaTop + donutAreaH * 0.5;
+          const emptyOuter = Math.max(54, Math.min(contentW, donutAreaH) * 0.36);
+          const emptyInner = emptyOuter * 0.58;
+
+          ctx.beginPath();
+          ctx.arc(emptyCx, emptyCy, emptyOuter, 0, Math.PI * 2);
+          ctx.arc(emptyCx, emptyCy, emptyInner, 0, Math.PI * 2, true);
+          ctx.closePath();
+          ctx.fillStyle = theme.grid;
+          ctx.fill();
+
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillStyle = theme.title;
+          ctx.font = `700 ${clamp(Math.round(emptyInner * 0.28), 16, 36)}px ${fontStack}`;
+          ctx.fillText(periodText, emptyCx, emptyCy - emptyInner * 0.14, emptyInner * 1.65);
+
+          ctx.fillStyle = theme.subtitle;
+          ctx.font = `500 ${clamp(Math.round(emptyInner * 0.13), 12, 18)}px ${fontStack}`;
+          ctx.fillText(tStr().donutEmpty, emptyCx, emptyCy + emptyInner * 0.18, emptyInner * 1.75);
+
+          ctx.restore();
+          return;
+        }
+
+        // Iscrtavanje isečaka prstena od 12 sati (-Math.PI / 2) u smeru kazaljke na satu
+        let startAngle = -Math.PI / 2;
+        const boundaries = [];
+        for (const s of slices) {
+          const fraction = s.value / total;
+          const span = fraction * Math.PI * 2;
+          const endAngle = startAngle + span;
+
+          ctx.beginPath();
+          ctx.arc(cx, cy, outerRadius, startAngle, endAngle, false);
+          ctx.arc(cx, cy, innerRadius, endAngle, startAngle, true);
+          ctx.closePath();
+          ctx.fillStyle = s.color;
+          ctx.fill();
+
+          boundaries.push({ angle: startAngle, span });
+          startAngle = endAngle;
+        }
+
+        // Pozadinski razmak između isečaka samo kada ima više od 1 isečka
+        // i samo gde susedni isečak nije suviše tanak da ga linija ne pojede
+        if (slices.length > 1) {
+          ctx.strokeStyle = theme.bg;
+          ctx.lineCap = "butt";
+          for (let i = 0; i < boundaries.length; i++) {
+            const cur = boundaries[i];
+            const prev = boundaries[(i - 1 + boundaries.length) % boundaries.length];
+            const minSpan = Math.min(cur.span, prev.span);
+            if (minSpan < 0.025) continue;
+            const sepWidth = clamp(minSpan * outerRadius * 0.25, 1, 2.5);
+            const cosA = Math.cos(cur.angle);
+            const sinA = Math.sin(cur.angle);
+            ctx.lineWidth = sepWidth;
+            ctx.beginPath();
+            ctx.moveTo(cx + (innerRadius - 1) * cosA, cy + (innerRadius - 1) * sinA);
+            ctx.lineTo(cx + (outerRadius + 1) * cosA, cy + (outerRadius + 1) * sinA);
+            ctx.stroke();
+          }
+        }
+
+        // Centralni tekst (periodText, "Ukupno", ukupan zbir) prilagođen innerRadius
+        const centerMaxW = Math.max(40, innerRadius * 1.66);
+        const periodFontSize = clamp(Math.round(innerRadius * 0.34), 18, 44);
+        const totalLabelSize = clamp(Math.round(innerRadius * 0.135), 11, 18);
+        const totalValueSize = clamp(Math.round(innerRadius * 0.22), 14, 28);
+
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+
+        ctx.fillStyle = theme.title;
+        ctx.font = `800 ${periodFontSize}px ${fontStack}`;
+        ctx.fillText(periodText, cx, cy - innerRadius * 0.22, centerMaxW);
+
+        ctx.fillStyle = theme.subtitle;
+        ctx.font = `600 ${totalLabelSize}px ${fontStack}`;
+        ctx.fillText(tStr().total, cx, cy + innerRadius * 0.07, centerMaxW);
+
+        ctx.fillStyle = theme.label;
+        ctx.font = `700 ${totalValueSize}px ${fontStack}`;
+        ctx.fillText(formatValue(total), cx, cy + innerRadius * 0.30, centerMaxW);
+
+        // Responzivna legenda (naziv, procenat i vrednost)
+        if (legendBox && slices.length > 0) {
+          const count = slices.length;
+          let cols = 1;
+          if (!isPortrait && !isSquare) {
+            cols = count > 10 && legendBox.h < count * 34 ? 2 : 1;
+          } else {
+            cols = count <= 5 ? 1 : 2;
+          }
+          const rows = Math.ceil(count / cols);
+          const colGap = cols === 2 ? (isPortrait ? 20 : 28) : 0;
+          const colW = Math.max(80, (legendBox.w - colGap * (cols - 1)) / cols);
+          const rowH = Math.min(isPortrait ? 40 : 44, legendBox.h / rows);
+          const totalLegendH = rows * rowH;
+          const startY = !isPortrait && !isSquare
+            ? legendBox.y + Math.max(0, (legendBox.h - totalLegendH) / 2)
+            : legendBox.y;
+
+          const fontSize = clamp(Math.floor(rowH * 0.44), 11, isPortrait ? 16 : 18);
+          const pctFontSize = Math.max(10, fontSize - 1);
+          const swatchSize = clamp(Math.round(fontSize * 0.72), 8, 14);
+          const swatchGap = clamp(Math.round(fontSize * 0.55), 6, 10);
+
+          ctx.save();
+          ctx.beginPath();
+          ctx.rect(legendBox.x - 4, legendBox.y - 4, legendBox.w + 8, legendBox.h + 8);
+          ctx.clip();
+
+          for (let i = 0; i < count; i++) {
+            const s = slices[i];
+            const col = cols === 1 ? 0 : Math.floor(i / rows);
+            const row = cols === 1 ? i : i % rows;
+            const itemX = legendBox.x + col * (colW + colGap);
+            const itemY = startY + row * rowH + rowH * 0.5;
+
+            const pct = (s.value / total) * 100;
+            const rightText = cols === 2 && isPortrait
+              ? `${pctFmt.format(pct)}%`
+              : `${pctFmt.format(pct)}% • ${formatValue(s.value)}`;
+
+            // Kvadratna oznaka boje
+            ctx.fillStyle = s.color;
+            roundRectPath(
+              ctx,
+              itemX,
+              itemY - swatchSize / 2,
+              swatchSize,
+              swatchSize,
+              Math.min(3, swatchSize / 3)
+            );
+            ctx.fill();
+
+            // Desna vrednost (procenat + vrednost)
+            ctx.font = `600 ${pctFontSize}px ${fontStack}`;
+            const rightW = ctx.measureText(rightText).width;
+            ctx.fillStyle = theme.value;
+            ctx.textAlign = "right";
+            ctx.textBaseline = "middle";
+            ctx.fillText(rightText, itemX + colW, itemY);
+
+            // Naziv stavke (skraćen da ne udari u vrednost)
+            const nameX = itemX + swatchSize + swatchGap;
+            const nameMaxW = Math.max(24, colW - swatchSize - swatchGap - rightW - 10);
+            ctx.font = `${s.isOther ? "500" : "600"} ${fontSize}px ${fontStack}`;
+            ctx.fillStyle = s.isOther ? theme.subtitle : theme.label;
+            ctx.textAlign = "left";
+            ctx.textBaseline = "middle";
+            ctx.fillText(truncateText(ctx, s.name, nameMaxW), nameX, itemY);
+          }
+
+          ctx.restore();
+        }
+
+        ctx.restore();
+      }
+
+      function tick(now) {
+        if (!state.playing || !state.dataset) {
+          state.rafId = null;
+          state.lastFrameTime = null;
+          return;
+        }
+
+        if (state.lastFrameTime === null) {
+          state.lastFrameTime = now;
+        }
+
+        const dt = (now - state.lastFrameTime) / 1000;
+        state.lastFrameTime = now;
+
+        const maxIdx = Math.max(0, state.dataset.frames.length - 1);
+        if (maxIdx === 0) {
+          state.playing = false;
+          updatePlayButton();
+          render();
+          return;
+        }
+
+        const rate = state.speed / Math.max(0.2, state.durationPerPeriod);
+        state.progress += dt * rate;
+
+        if (state.progress >= maxIdx) {
+          if (state.loop) {
+            state.progress = state.progress % maxIdx;
+          } else {
+            state.progress = maxIdx;
+            state.playing = false;
+            updatePlayButton();
+          }
+        }
+
+        updateTimelineUI();
+        render();
+
+        if (state.playing) {
+          state.rafId = requestAnimationFrame(tick);
+        } else {
+          state.rafId = null;
+          state.lastFrameTime = null;
+        }
+      }
+
+      function startPlayback() {
+        if (!state.dataset) return;
+        const maxIdx = Math.max(0, state.dataset.frames.length - 1);
+        if (maxIdx === 0) return;
+        if (state.progress >= maxIdx) {
+          state.progress = 0;
+        }
+        state.playing = true;
+        state.lastFrameTime = null;
+        updatePlayButton();
+        if (state.rafId === null) {
+          state.rafId = requestAnimationFrame(tick);
+        }
+      }
+
+      function pausePlayback() {
+        state.playing = false;
+        state.lastFrameTime = null;
+        if (state.rafId !== null) {
+          cancelAnimationFrame(state.rafId);
+          state.rafId = null;
+        }
+        updatePlayButton();
+      }
+
+      function applyCsvText(text, quietSuccess) {
+        try {
+          const parsed = parseCSV(text);
+          state.dataset = parsed;
+          assignColors(parsed.items);
+          state.progress = 0;
+          resetScaleState();
+          pausePlayback();
+          updateTimelineUI();
+          render();
+          if (!quietSuccess) {
+            const sepLabel = parsed.sep === "\t" ? "TAB" : parsed.sep;
+            showStatus(
+              "success",
+              tStr().csvLoaded(parsed.periods.length, parsed.items.length, parsed.format, sepLabel)
+            );
+          }
+        } catch (err) {
+          showStatus("error", err.message);
+        }
+      }
+
+      // Video izvoz (canvas.captureStream + MediaRecorder)
+      function showExportStatus(type, message) {
+        if (!message) {
+          els.exportStatus.className = "status";
+          els.exportStatus.textContent = "";
+          return;
+        }
+        els.exportStatus.className = `status show ${type}`;
+        els.exportStatus.textContent = message;
+      }
+
+      function setExportProgress(pct, label) {
+        const clamped = clamp(Math.round(pct), 0, 100);
+        els.exportProgressFill.style.width = `${clamped}%`;
+        els.exportProgressPct.textContent = `${clamped}%`;
+        if (label) {
+          els.exportProgressText.textContent = label;
+        }
+      }
+
+      function getExtensionFromMime(mime) {
+        return String(mime || "").toLowerCase().includes("mp4") ? "mp4" : "webm";
+      }
+
+      function formatExportFilename(ext) {
+        const now = new Date();
+        const pad = (n) => String(n).padStart(2, "0");
+        const y = now.getFullYear();
+        const m = pad(now.getMonth() + 1);
+        const d = pad(now.getDate());
+        const hh = pad(now.getHours());
+        const mm = pad(now.getMinutes());
+        return `chartreel-${y}${m}${d}-${hh}${mm}.${ext}`;
+      }
+
+      function updateWebmNote() {
+        const mime = els.exportFormatSelect.value || "";
+        const isWebm = mime.toLowerCase().includes("webm");
+        els.webmNote.classList.toggle("hidden", !isWebm);
+      }
+
+      function initExportSupport() {
+        const hasRecorder =
+          typeof window.MediaRecorder === "function" &&
+          typeof window.MediaRecorder.isTypeSupported === "function";
+        const hasCapture = typeof els.canvas.captureStream === "function";
+
+        els.exportFormatSelect.innerHTML = "";
+        exportState.supportedFormats = [];
+
+        if (!hasRecorder || !hasCapture) {
+          els.exportFormatSelect.disabled = true;
+          els.exportFpsSelect.disabled = true;
+          els.exportQualitySelect.disabled = true;
+          els.exportBtn.disabled = true;
+          showExportStatus("error", tStr().errNoExportApi);
+          updateWebmNote();
+          return;
+        }
+
+        for (const candidate of EXPORT_MIME_CANDIDATES) {
+          let supported = false;
+          try {
+            supported = window.MediaRecorder.isTypeSupported(candidate.mime);
+          } catch (_) {
+            supported = false;
+          }
+          if (supported) {
+            exportState.supportedFormats.push(candidate);
+            const opt = document.createElement("option");
+            opt.value = candidate.mime;
+            opt.textContent = `${candidate.label} (.${candidate.ext})`;
+            els.exportFormatSelect.appendChild(opt);
+          }
+        }
+
+        if (exportState.supportedFormats.length === 0) {
+          els.exportFormatSelect.disabled = true;
+          els.exportFpsSelect.disabled = true;
+          els.exportQualitySelect.disabled = true;
+          els.exportBtn.disabled = true;
+          showExportStatus("error", tStr().errNoExportFormat);
+          updateWebmNote();
+          return;
+        }
+
+        updateWebmNote();
+      }
+
+      function syncBarThicknessControl() {
+        const isBar = state.chartType === "bar";
+        if (els.barThicknessField) {
+          els.barThicknessField.classList.toggle("hidden", !isBar);
+        }
+        if (els.barThicknessSlider) {
+          els.barThicknessSlider.disabled = exportState.active || !isBar;
+        }
+        if (els.barThicknessValue) {
+          els.barThicknessValue.textContent = `${Math.round(state.barThickness * 100)}%`;
+        }
+      }
+
+      function renderBgSwatches() {
+        const list = BG_SWATCHES[state.theme] || BG_SWATCHES.light;
+        const activeHex = normalizeHex(state.bgColor, list[0].hex);
+        els.bgSwatches.innerHTML = "";
+        for (const sw of list) {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "bg-swatch";
+          btn.style.backgroundColor = sw.hex;
+          btn.title = `${sw.name} (${sw.hex})`;
+          btn.setAttribute("aria-label", `${sw.name} ${sw.hex}`);
+          btn.dataset.hex = sw.hex;
+          btn.disabled = exportState.active;
+          if (normalizeHex(sw.hex) === activeHex) {
+            btn.classList.add("active");
+          }
+          if (getRelativeLuminance(sw.hex) > 0.6) {
+            btn.style.borderColor = "rgba(15, 23, 42, 0.32)";
+          }
+          els.bgSwatches.appendChild(btn);
+        }
+        els.bgColorPicker.value = activeHex.toLowerCase();
+        els.bgHexLabel.textContent = activeHex;
+      }
+
+      function setBgColor(hex, rememberForTheme) {
+        const normalized = normalizeHex(hex, state.theme === "dark" ? "#09090B" : "#FFFFFF");
+        state.bgColor = normalized;
+        if (rememberForTheme !== false) {
+          state.lastBgByTheme[state.theme] = normalized;
+        }
+        renderBgSwatches();
+        render();
+      }
+
+      function syncTempoPresetUI() {
+        els.tempoPresetGroup.querySelectorAll(".seg-btn").forEach((b) => {
+          const val = Number(b.dataset.tempo);
+          b.classList.toggle("active", Math.abs(val - state.durationPerPeriod) < 0.05);
+        });
+      }
+
+      function syncSafeZoneUI() {
+        const isPortrait = state.aspect === "9:16";
+        if (els.safeZoneCheckbox) {
+          els.safeZoneCheckbox.disabled = exportState.active || !isPortrait;
+          els.safeZoneCheckbox.checked = Boolean(state.safeZone);
+        }
+        if (els.safeZoneOverlay) {
+          const show = isPortrait && Boolean(state.safeZone) && !exportState.active;
+          els.safeZoneOverlay.classList.toggle("hidden", !show);
+        }
+      }
+
+      function saveCurrentFrameAsPng() {
+        if (exportState.active || !state.dataset) return;
+        const cfg = ASPECT_CONFIG[state.aspect];
+        const prevW = els.canvas.width;
+        const prevH = els.canvas.height;
+        els.canvas.width = cfg.w;
+        els.canvas.height = cfg.h;
+        drawChartFrame();
+        const dataUrl = els.canvas.toDataURL("image/png");
+        els.canvas.width = prevW;
+        els.canvas.height = prevH;
+        drawChartFrame();
+
+        const filename = formatExportFilename("png");
+        const a = document.createElement("a");
+        a.href = dataUrl;
+        a.download = filename;
+        a.style.display = "none";
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+
+        showExportStatus("success", tStr().pngSaved(filename, cfg.w, cfg.h));
+      }
+
+      function showProjectStatus(type, message) {
+        if (!els.projectStatus) return;
+        if (!message) {
+          els.projectStatus.className = "status";
+          els.projectStatus.textContent = "";
+          return;
+        }
+        els.projectStatus.className = `status show ${type}`;
+        els.projectStatus.textContent = message;
+      }
+
+      function isPlainObject(val) {
+        if (val === null || typeof val !== "object" || Array.isArray(val)) return false;
+        const proto = Object.getPrototypeOf(val);
+        return proto === Object.prototype || proto === null;
+      }
+
+      function isValidHexString(val) {
+        return typeof val === "string" && /^#[0-9a-fA-F]{3}([0-9a-fA-F]{3})?$/.test(val.trim());
+      }
+
+      function buildProjectPayload() {
+        return {
+          schemaVersion: 1,
+          lang: state.lang,
+          csvText: els.csvInput.value,
+          chartType: state.chartType,
+          aspect: state.aspect,
+          safeZone: Boolean(state.safeZone),
+          theme: state.theme,
+          darkBg: state.lastBgByTheme.dark,
+          lightBg: state.lastBgByTheme.light,
+          bgCustom: state.bgColor,
+          gradient: Boolean(state.bgGradient),
+          palette: state.palette,
+          font: state.fontStyle,
+          prefix: state.prefix,
+          suffix: state.suffix,
+          decimals: state.decimalsMode,
+          barThickness: state.barThickness,
+          topN: state.topN,
+          title: state.title,
+          subtitle: state.subtitle,
+          source: state.source,
+          durationPerPeriod: state.durationPerPeriod,
+          speed: state.speed,
+          loop: Boolean(state.loop),
+          progressLine: Boolean(state.showProgress),
+          watermark: Boolean(state.showWatermark)
+        };
+      }
+
+      function saveProjectJson() {
+        if (exportState.active) return;
+        const payload = buildProjectPayload();
+        const json = JSON.stringify(payload, null, 2);
+        const blob = new Blob([json], { type: "application/json;charset=utf-8" });
+        const now = new Date();
+        const pad = (n) => String(n).padStart(2, "0");
+        const filename = `chartreel-project-${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}-${pad(now.getHours())}${pad(now.getMinutes())}.json`;
+        triggerDownload(blob, filename);
+        showProjectStatus("success", tStr().projectSaved(filename));
+      }
+
+      function loadProjectJson(rawText, filename) {
+        const curTr = tStr();
+        let parsed;
+        try {
+          parsed = JSON.parse(rawText);
+        } catch (_) {
+          showProjectStatus("error", curTr.errProjectParse);
+          return;
+        }
+        if (!isPlainObject(parsed)) {
+          showProjectStatus("error", curTr.errProjectInvalid);
+          return;
+        }
+        const hasOwn = (k) => Object.prototype.hasOwnProperty.call(parsed, k);
+        if (!hasOwn("schemaVersion") || parsed.schemaVersion !== 1) {
+          showProjectStatus("error", curTr.errProjectSchema);
+          return;
+        }
+
+        const ALLOWED_KEYS = new Set([
+          "schemaVersion", "lang", "csvText", "chartType", "aspect", "safeZone",
+          "theme", "darkBg", "lightBg", "bgCustom", "gradient", "palette", "font",
+          "prefix", "suffix", "decimals", "barThickness", "topN", "title", "subtitle",
+          "source", "durationPerPeriod", "speed", "loop", "progressLine", "watermark"
+        ]);
+        const BLOCKED_KEYS = new Set(["__proto__", "constructor", "prototype"]);
+        const clean = Object.create(null);
+        for (const key of Object.keys(parsed)) {
+          if (BLOCKED_KEYS.has(key) || !ALLOWED_KEYS.has(key)) continue;
+          clean[key] = parsed[key];
+        }
+
+        pausePlayback();
+
+        if (clean.lang === "sr" || clean.lang === "en") {
+          state.lang = clean.lang;
+        }
+        if (clean.chartType === "bar" || clean.chartType === "line" || clean.chartType === "donut") {
+          state.chartType = clean.chartType;
+        }
+        if (typeof clean.aspect === "string" && Object.prototype.hasOwnProperty.call(ASPECT_CONFIG, clean.aspect)) {
+          state.aspect = clean.aspect;
+        }
+        if (typeof clean.safeZone === "boolean") {
+          state.safeZone = clean.safeZone;
+        }
+        if (clean.theme === "dark" || clean.theme === "light") {
+          state.theme = clean.theme;
+        }
+        if (isValidHexString(clean.darkBg)) {
+          state.lastBgByTheme.dark = normalizeHex(clean.darkBg, "#0B1220");
+        }
+        if (isValidHexString(clean.lightBg)) {
+          state.lastBgByTheme.light = normalizeHex(clean.lightBg, "#FFFFFF");
+        }
+        if (isValidHexString(clean.bgCustom)) {
+          state.bgColor = normalizeHex(clean.bgCustom, state.theme === "dark" ? "#0B1220" : "#FFFFFF");
+        } else {
+          state.bgColor = state.lastBgByTheme[state.theme] || (state.theme === "dark" ? "#0B1220" : "#FFFFFF");
+        }
+        if (typeof clean.gradient === "boolean") {
+          state.bgGradient = clean.gradient;
+        }
+        if (typeof clean.palette === "string" && Object.prototype.hasOwnProperty.call(PALETTES, clean.palette)) {
+          state.palette = clean.palette;
+        }
+        if (typeof clean.font === "string" && Object.prototype.hasOwnProperty.call(FONT_STACKS, clean.font)) {
+          state.fontStyle = clean.font;
+        }
+        if (typeof clean.prefix === "string") {
+          state.prefix = clean.prefix.slice(0, 8);
+        }
+        if (typeof clean.suffix === "string") {
+          state.suffix = clean.suffix.slice(0, 10);
+        }
+        if (clean.decimals === "auto" || clean.decimals === "0" || clean.decimals === "1") {
+          state.decimalsMode = clean.decimals;
+        }
+        if (typeof clean.barThickness === "number" && Number.isFinite(clean.barThickness)) {
+          state.barThickness = clamp(clean.barThickness, 0.45, 0.85);
+        }
+        if (typeof clean.topN === "number" && Number.isFinite(clean.topN)) {
+          state.topN = clamp(Math.round(clean.topN), 3, 15);
+        }
+        if (typeof clean.title === "string") {
+          state.title = clean.title.slice(0, 200);
+        }
+        if (typeof clean.subtitle === "string") {
+          state.subtitle = clean.subtitle.slice(0, 240);
+        }
+        if (typeof clean.source === "string") {
+          state.source = clean.source.slice(0, 200);
+        }
+        if (typeof clean.durationPerPeriod === "number" && Number.isFinite(clean.durationPerPeriod)) {
+          state.durationPerPeriod = clamp(clean.durationPerPeriod, 0.4, 8);
+        }
+        if (typeof clean.speed === "number" && Number.isFinite(clean.speed)) {
+          const validSpeeds = [0.5, 0.75, 1, 1.25, 1.5, 2, 3];
+          state.speed = validSpeeds.includes(clean.speed) ? clean.speed : 1;
+        }
+        if (typeof clean.loop === "boolean") {
+          state.loop = clean.loop;
+        }
+        if (typeof clean.progressLine === "boolean") {
+          state.showProgress = clean.progressLine;
+        }
+        if (typeof clean.watermark === "boolean") {
+          state.showWatermark = clean.watermark;
+        }
+
+        // Sync UI controls cleanly without innerHTML
+        els.chartTypeGroup.querySelectorAll(".seg-btn").forEach((b) => {
+          b.classList.toggle("active", b.dataset.chartType === state.chartType);
+        });
+        els.aspectGroup.querySelectorAll(".seg-btn").forEach((b) => {
+          b.classList.toggle("active", b.dataset.aspect === state.aspect);
+        });
+        els.themeGroup.querySelectorAll(".seg-btn").forEach((b) => {
+          b.classList.toggle("active", b.dataset.theme === state.theme);
+        });
+        els.fontStyleGroup.querySelectorAll(".seg-btn").forEach((b) => {
+          b.classList.toggle("active", b.dataset.font === state.fontStyle);
+        });
+        els.barThicknessSlider.value = String(Math.round(state.barThickness * 100));
+        els.bgGradientCheckbox.checked = state.bgGradient;
+        els.paletteSelect.value = state.palette;
+        els.topNInput.value = String(state.topN);
+        els.titleInput.value = state.title;
+        els.subtitleInput.value = state.subtitle;
+        els.sourceInput.value = state.source;
+        els.prefixInput.value = state.prefix;
+        els.suffixInput.value = state.suffix;
+        els.decimalsSelect.value = state.decimalsMode;
+        els.durationInput.value = String(state.durationPerPeriod);
+        els.speedSelect.value = String(state.speed);
+        els.loopCheckbox.checked = state.loop;
+        els.showProgressCheckbox.checked = state.showProgress;
+        els.showWatermarkCheckbox.checked = state.showWatermark;
+
+        syncTempoPresetUI();
+        syncBarThicknessControl();
+        renderBgSwatches();
+        syncSafeZoneUI();
+        applyLanguage(state.lang);
+
+        let csvError = null;
+        if (typeof clean.csvText === "string" && clean.csvText.trim().length > 0) {
+          els.csvInput.value = clean.csvText;
+          try {
+            const parsedCsv = parseCSV(clean.csvText);
+            state.dataset = parsedCsv;
+            assignColors(parsedCsv.items);
+            state.progress = 0;
+            resetScaleState();
+            updateTimelineUI();
+            const sepLabel = parsedCsv.sep === "\t" ? "TAB" : parsedCsv.sep;
+            showStatus(
+              "success",
+              tStr().csvLoaded(parsedCsv.periods.length, parsedCsv.items.length, parsedCsv.format, sepLabel)
+            );
+          } catch (err) {
+            csvError = err.message;
+            showStatus("error", err.message);
+          }
+        } else if (state.dataset) {
+          assignColors(state.dataset.items);
+        }
+
+        resizeCanvas();
+        if (csvError) {
+          showProjectStatus("warning", tStr().errProjectCsv(csvError));
+        } else {
+          showProjectStatus("success", tStr().projectLoaded(filename));
+        }
+      }
+
+      function setControlsLocked(locked) {
+        const controls = [
+          els.playPauseBtn,
+          els.resetBtn,
+          els.timelineSlider,
+          els.speedSelect,
+          els.durationInput,
+          els.loopCheckbox,
+          els.barThicknessSlider,
+          els.safeZoneCheckbox,
+          els.bgColorPicker,
+          els.bgGradientCheckbox,
+          els.topNInput,
+          els.paletteSelect,
+          els.titleInput,
+          els.subtitleInput,
+          els.sourceInput,
+          els.prefixInput,
+          els.suffixInput,
+          els.decimalsSelect,
+          els.showProgressCheckbox,
+          els.showWatermarkCheckbox,
+          els.csvInput,
+          els.csvFileInput,
+          els.applyCsvBtn,
+          els.loadCsvFileBtn,
+          els.sampleCsvBtn,
+          els.sampleEnCsvBtn,
+          els.saveProjectBtn,
+          els.loadProjectBtn,
+          els.projectFileInput,
+          els.exportFormatSelect,
+          els.exportFpsSelect,
+          els.exportQualitySelect,
+          els.exportBtn,
+          els.savePngBtn
+        ];
+        for (const el of controls) {
+          if (el) el.disabled = locked;
+        }
+        els.langSwitch.querySelectorAll(".lang-btn").forEach((b) => {
+          b.disabled = locked;
+        });
+        els.tempoPresetGroup.querySelectorAll(".seg-btn").forEach((b) => {
+          b.disabled = locked;
+        });
+        els.chartTypeGroup.querySelectorAll(".seg-btn").forEach((b) => {
+          b.disabled = locked;
+        });
+        els.aspectGroup.querySelectorAll(".seg-btn").forEach((b) => {
+          b.disabled = locked;
+        });
+        els.themeGroup.querySelectorAll(".seg-btn").forEach((b) => {
+          b.disabled = locked;
+        });
+        els.bgSwatches.querySelectorAll(".bg-swatch").forEach((b) => {
+          b.disabled = locked;
+        });
+        els.fontStyleGroup.querySelectorAll(".seg-btn").forEach((b) => {
+          b.disabled = locked;
+        });
+        els.cancelExportBtn.classList.toggle("hidden", !locked);
+        els.cancelExportBtn.disabled = !locked;
+        els.exportProgressWrap.classList.toggle("show", locked);
+        if (!locked) {
+          updateTimelineUI();
+          syncBarThicknessControl();
+        }
+        syncSafeZoneUI();
+      }
+
+      function cleanupExport() {
+        if (exportState.rafId !== null) {
+          cancelAnimationFrame(exportState.rafId);
+          exportState.rafId = null;
+        }
+        if (exportState.stream) {
+          try {
+            exportState.stream.getTracks().forEach((track) => track.stop());
+          } catch (_) {
+            // ignore
+          }
+          exportState.stream = null;
+        }
+        exportState.recorder = null;
+        exportState.chunks = [];
+        exportState.active = false;
+        setControlsLocked(false);
+        resizeCanvas();
+      }
+
+      function triggerDownload(blob, filename) {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = filename;
+        a.style.display = "none";
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => {
+          URL.revokeObjectURL(url);
+        }, 5000);
+      }
+
+      function cancelVideoExport() {
+        if (!exportState.active) return;
+        exportState.cancelled = true;
+        if (exportState.rafId !== null) {
+          cancelAnimationFrame(exportState.rafId);
+          exportState.rafId = null;
+        }
+        const rec = exportState.recorder;
+        if (rec && rec.state !== "inactive") {
+          try {
+            rec.stop();
+          } catch (_) {
+            cleanupExport();
+            showExportStatus("warning", tStr().warnCancelled);
+          }
+        } else {
+          cleanupExport();
+          showExportStatus("warning", tStr().warnCancelled);
+        }
+      }
+
+      function startVideoExport() {
+        if (exportState.active || !state.dataset) return;
+        if (exportState.supportedFormats.length === 0) return;
+
+        const tr = tStr();
+        const selectedMime = els.exportFormatSelect.value;
+        if (!selectedMime) {
+          showExportStatus("error", tr.errChooseFormat);
+          return;
+        }
+
+        const fps = Number(els.exportFpsSelect.value) === 60 ? 60 : 30;
+        const bitrate = clamp(Number(els.exportQualitySelect.value) || 6500000, 5000000, 8000000);
+        const cfg = ASPECT_CONFIG[state.aspect];
+        const maxIdx = Math.max(0, state.dataset.frames.length - 1);
+        const animDuration = maxIdx * (Math.max(0.2, state.durationPerPeriod) / Math.max(0.1, state.speed));
+        const animEndTime = EXPORT_START_HOLD_SEC + animDuration;
+        const totalDuration = animEndTime + EXPORT_END_HOLD_SEC;
+
+        pausePlayback();
+        state.progress = 0;
+        resetScaleState();
+        updateTimelineUI();
+
+        exportState.active = true;
+        exportState.cancelled = false;
+        exportState.hiddenWarningShown = false;
+        exportState.chunks = [];
+        exportState.selectedMime = selectedMime;
+
+        showExportStatus("", "");
+        setControlsLocked(true);
+        setExportProgress(0, tr.exportPrep);
+
+        // Zaključaj bafer Canvas-a na tačnu ciljnu rezoluciju (CSS samo skalira prikaz)
+        els.canvas.width = cfg.w;
+        els.canvas.height = cfg.h;
+        resizeCanvas();
+        render();
+
+        let stream;
+        try {
+          stream = els.canvas.captureStream(fps);
+        } catch (err) {
+          cleanupExport();
+          showExportStatus("error", tr.errCaptureStart(err.message));
+          return;
+        }
+        exportState.stream = stream;
+
+        let recorder;
+        try {
+          recorder = new window.MediaRecorder(stream, {
+            mimeType: selectedMime,
+            videoBitsPerSecond: bitrate
+          });
+        } catch (err) {
+          cleanupExport();
+          showExportStatus("error", tr.errRecorderStart(err.message));
+          return;
+        }
+        exportState.recorder = recorder;
+
+        recorder.addEventListener("dataavailable", (e) => {
+          if (e.data && e.data.size > 0) {
+            exportState.chunks.push(e.data);
+          }
+        });
+
+        recorder.addEventListener("error", (e) => {
+          const msg = (e && e.error && e.error.message) || tStr().errRecorderRuntime;
+          exportState.cancelled = true;
+          cleanupExport();
+          showExportStatus("error", msg);
+        });
+
+        recorder.addEventListener("stop", () => {
+          const wasCancelled = exportState.cancelled;
+          const actualMime = recorder.mimeType || exportState.selectedMime;
+          const recordedChunks = exportState.chunks;
+          const hadHiddenWarning = exportState.hiddenWarningShown;
+          const curTr = tStr();
+
+          if (!wasCancelled && recordedChunks.length > 0) {
+            const blob = new Blob(recordedChunks, { type: actualMime });
+            const ext = getExtensionFromMime(actualMime);
+            const filename = formatExportFilename(ext);
+            triggerDownload(blob, filename);
+            cleanupExport();
+            const mb = (blob.size / (1024 * 1024)).toFixed(2);
+            const suffix = hadHiddenWarning ? curTr.warnHiddenSuffix : "";
+            showExportStatus(
+              hadHiddenWarning ? "warning" : "success",
+              curTr.exportDone(filename, mb, actualMime, suffix)
+            );
+          } else {
+            cleanupExport();
+            if (wasCancelled) {
+              showExportStatus("warning", curTr.warnCancelled);
+            } else {
+              showExportStatus("error", curTr.errNoChunks);
+            }
+          }
+        });
+
+        try {
+          recorder.start(1000);
+        } catch (err) {
+          cleanupExport();
+          showExportStatus("error", tr.errRecordStartFail(err.message));
+          return;
+        }
+
+        exportState.startTime = performance.now();
+
+        function exportTick(now) {
+          if (!exportState.active || exportState.cancelled) {
+            exportState.rafId = null;
+            return;
+          }
+
+          const curTr = tStr();
+          const elapsed = (now - exportState.startTime) / 1000;
+          if (elapsed < EXPORT_START_HOLD_SEC) {
+            state.progress = 0;
+            setExportProgress((elapsed / totalDuration) * 100, curTr.exportStartHold);
+          } else if (elapsed <= animEndTime && animDuration > 0) {
+            const animElapsed = elapsed - EXPORT_START_HOLD_SEC;
+            state.progress = clamp((animElapsed / animDuration) * maxIdx, 0, maxIdx);
+            setExportProgress((elapsed / totalDuration) * 100, curTr.exportAnim);
+          } else {
+            state.progress = maxIdx;
+            setExportProgress(
+              Math.min(100, (elapsed / totalDuration) * 100),
+              curTr.exportEndHold
+            );
+          }
+
+          updateTimelineUI();
+          render();
+
+          if (elapsed >= totalDuration) {
+            exportState.rafId = null;
+            setExportProgress(100, curTr.exportFinalize);
+            if (exportState.recorder && exportState.recorder.state !== "inactive") {
+              exportState.recorder.stop();
+            }
+            return;
+          }
+
+          exportState.rafId = requestAnimationFrame(exportTick);
+        }
+
+        exportState.rafId = requestAnimationFrame(exportTick);
+      }
+
+      function updateTopNLabel() {
+        const tr = tStr();
+        if (!els.topNLabel) return;
+        els.topNLabel.textContent =
+          state.chartType === "line"
+            ? tr.topNLine
+            : state.chartType === "donut"
+              ? tr.topNDonut
+              : tr.topNBar;
+      }
+
+      function applyLanguage(lang) {
+        state.lang = lang === "en" ? "en" : "sr";
+        const tr = tStr();
+        document.documentElement.lang = state.lang;
+        document.title = tr.docTitle;
+
+        els.langSwitch.querySelectorAll(".lang-btn").forEach((b) => {
+          b.classList.toggle("active", b.dataset.lang === state.lang);
+        });
+
+        els.secPlaybackTitle.textContent = tr.secPlayback;
+        updatePlayButton();
+        els.resetBtn.textContent = tr.reset;
+        els.timelineSliderLabel.textContent = tr.timeline;
+        els.tempoPresetLabel.textContent = tr.tempoPreset;
+        els.tempoSlowBtn.textContent = tr.tempoSlow;
+        els.tempoNormalBtn.textContent = tr.tempoNormal;
+        els.tempoFastBtn.textContent = tr.tempoFast;
+        els.speedSelectLabel.textContent = tr.speed;
+        els.durationInputLabel.textContent = tr.duration;
+        els.loopCheckboxLabel.textContent = tr.loop;
+
+        els.secStyleTitle.textContent = tr.secStyle;
+        els.chartTypeFieldLabel.textContent = tr.chartType;
+        els.chartTypeBarBtn.textContent = tr.chartBar;
+        els.chartTypeLineBtn.textContent = tr.chartLine;
+        els.chartTypeDonutBtn.textContent = tr.chartDonut;
+        els.barThicknessLabel.textContent = tr.barThickness;
+        els.aspectFieldLabel.textContent = tr.aspect;
+        els.themeFieldLabel.textContent = tr.theme;
+        els.themeLightBtn.textContent = tr.themeLight;
+        els.themeDarkBtn.textContent = tr.themeDark;
+        els.bgColorFieldLabel.textContent = tr.bgColor;
+        els.bgColorPicker.setAttribute("aria-label", tr.bgColorPickerAria);
+        els.bgGradientLabel.textContent = tr.bgGradient;
+        els.fontStyleFieldLabel.textContent = tr.fontStyle;
+        els.fontSansBtn.textContent = tr.fontSans;
+        els.fontMonoBtn.textContent = tr.fontMono;
+        els.fontSerifBtn.textContent = tr.fontSerif;
+        updateTopNLabel();
+
+        els.paletteSelectLabel.textContent = tr.palette;
+        Array.from(els.paletteSelect.options).forEach((opt) => {
+          if (tr.palettes[opt.value]) {
+            opt.textContent = tr.palettes[opt.value];
+          }
+        });
+
+        els.titleInputLabel.textContent = tr.titleLabel;
+        els.subtitleInputLabel.textContent = tr.subtitleLabel;
+        els.sourceInputLabel.textContent = tr.sourceLabel;
+        els.sourceInput.placeholder = tr.sourcePlaceholder;
+        els.prefixInputLabel.textContent = tr.prefixLabel;
+        els.prefixInput.placeholder = tr.prefixPlaceholder;
+        els.suffixInputLabel.textContent = tr.suffixLabel;
+        els.suffixInput.placeholder = tr.suffixPlaceholder;
+        els.decimalsSelectLabel.textContent = tr.decimalsLabel;
+        const autoOpt = els.decimalsSelect.querySelector('option[value="auto"]');
+        if (autoOpt) autoOpt.textContent = tr.decimalsAuto;
+        els.safeZoneLabel.textContent = tr.safeZoneLabel;
+        els.showProgressLabel.textContent = tr.showProgress;
+        els.showWatermarkLabel.textContent = tr.showWatermark;
+
+        els.secDataTitle.textContent = tr.secData;
+        els.csvHint.innerHTML = tr.csvHintHtml;
+        els.csvHelpSummary.textContent = tr.csvHelpSummary;
+        els.csvHelpLongText.textContent = tr.csvHelpLongText;
+        els.csvHelpLongEx.textContent = tr.csvHelpLongEx;
+        els.csvHelpWideText.textContent = tr.csvHelpWideText;
+        els.csvHelpWideEx.textContent = tr.csvHelpWideEx;
+        els.csvHelpSepText.textContent = tr.csvHelpSepText;
+        els.applyCsvBtn.textContent = tr.applyCsv;
+        els.loadCsvFileBtn.textContent = tr.loadCsvFile;
+        els.sampleCsvBtn.textContent = tr.sampleSr;
+        els.sampleEnCsvBtn.textContent = tr.sampleEn;
+
+        els.secProjectTitle.textContent = tr.secProject;
+        els.saveProjectBtn.textContent = tr.saveProjectBtn;
+        els.loadProjectBtn.textContent = tr.loadProjectBtn;
+
+        els.secExportTitle.textContent = tr.secExport;
+        els.exportFormatLabel.textContent = tr.exportFormat;
+        els.exportFpsLabel.textContent = tr.exportFps;
+        els.exportQualityLabel.textContent = tr.exportQuality;
+        const q65 = els.exportQualitySelect.querySelector('option[value="6500000"]');
+        if (q65) q65.textContent = tr.qualityOpt65;
+        els.webmNote.textContent = tr.webmNote;
+        els.exportHint.textContent = tr.exportHint;
+        els.exportBtn.textContent = tr.exportBtn;
+        els.savePngBtn.textContent = tr.savePngBtn;
+        els.cancelExportBtn.textContent = tr.cancelExportBtn;
+        if (!exportState.active) {
+          els.exportProgressText.textContent = tr.exportProgressDefault;
+        }
+
+        render();
+      }
+
+      function loadSampleData(lang) {
+        const isEn = lang === "en";
+        const tr = I18N[isEn ? "en" : "sr"];
+        const csv = isEn ? SAMPLE_CSV_EN : SAMPLE_CSV;
+        state.title = tr.sampleTitle;
+        state.subtitle = tr.sampleSubtitle;
+        state.source = tr.sampleSource;
+        els.titleInput.value = state.title;
+        els.subtitleInput.value = state.subtitle;
+        els.sourceInput.value = state.source;
+        els.csvInput.value = csv;
+        applyCsvText(csv, false);
+      }
+
+      // Povezivanje događaja
+      els.langSwitch.addEventListener("click", (e) => {
+        if (exportState.active) return;
+        const btn = e.target.closest("button[data-lang]");
+        if (!btn) return;
+        const nextLang = btn.dataset.lang === "en" ? "en" : "sr";
+        if (nextLang === state.lang) return;
+        applyLanguage(nextLang);
+      });
+
+      els.exportFormatSelect.addEventListener("change", updateWebmNote);
+      els.exportBtn.addEventListener("click", startVideoExport);
+      els.savePngBtn.addEventListener("click", saveCurrentFrameAsPng);
+      els.cancelExportBtn.addEventListener("click", cancelVideoExport);
+
+      els.safeZoneCheckbox.addEventListener("change", (e) => {
+        state.safeZone = e.target.checked;
+        syncSafeZoneUI();
+      });
+
+      els.saveProjectBtn.addEventListener("click", saveProjectJson);
+      els.loadProjectBtn.addEventListener("click", () => {
+        els.projectFileInput.click();
+      });
+      els.projectFileInput.addEventListener("change", (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          const text = typeof reader.result === "string" ? reader.result : "";
+          loadProjectJson(text, file.name);
+          els.projectFileInput.value = "";
+        };
+        reader.onerror = () => {
+          showProjectStatus("error", tStr().errFileRead(file.name));
+          els.projectFileInput.value = "";
+        };
+        reader.readAsText(file, "UTF-8");
+      });
+
+      document.addEventListener("visibilitychange", () => {
+        if (exportState.active && document.hidden) {
+          exportState.hiddenWarningShown = true;
+          showExportStatus("warning", tStr().warnTabHidden);
+        }
+      });
+
+      els.playPauseBtn.addEventListener("click", () => {
+        if (state.playing) pausePlayback();
+        else startPlayback();
+      });
+
+      els.resetBtn.addEventListener("click", () => {
+        pausePlayback();
+        state.progress = 0;
+        resetScaleState();
+        updateTimelineUI();
+        render();
+      });
+
+      els.timelineSlider.addEventListener("input", (e) => {
+        pausePlayback();
+        state.progress = Number(e.target.value);
+        resetScaleState();
+        updateTimelineUI();
+        render();
+      });
+
+      els.tempoPresetGroup.addEventListener("click", (e) => {
+        if (exportState.active) return;
+        const btn = e.target.closest("button[data-tempo]");
+        if (!btn) return;
+        const val = Number(btn.dataset.tempo);
+        if (!Number.isFinite(val)) return;
+        state.durationPerPeriod = clamp(val, 0.4, 8);
+        els.durationInput.value = String(state.durationPerPeriod);
+        syncTempoPresetUI();
+      });
+
+      els.speedSelect.addEventListener("change", (e) => {
+        state.speed = Number(e.target.value) || 1;
+      });
+
+      els.durationInput.addEventListener("input", (e) => {
+        const val = Number(e.target.value);
+        if (Number.isFinite(val) && val >= 0.4) {
+          state.durationPerPeriod = clamp(val, 0.4, 8);
+          syncTempoPresetUI();
+        }
+      });
+
+      els.loopCheckbox.addEventListener("change", (e) => {
+        state.loop = e.target.checked;
+      });
+
+      els.chartTypeGroup.addEventListener("click", (e) => {
+        const btn = e.target.closest("button[data-chart-type]");
+        if (!btn) return;
+        const rawType = btn.dataset.chartType;
+        const nextType = rawType === "line" ? "line" : rawType === "donut" ? "donut" : "bar";
+        if (nextType === state.chartType) return;
+        state.chartType = nextType;
+        els.chartTypeGroup.querySelectorAll(".seg-btn").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        updateTopNLabel();
+        syncBarThicknessControl();
+        resetScaleState();
+        render();
+      });
+
+      els.barThicknessSlider.addEventListener("input", (e) => {
+        const pct = clamp(Math.round(Number(e.target.value)), 45, 85);
+        state.barThickness = pct / 100;
+        els.barThicknessValue.textContent = `${pct}%`;
+        render();
+      });
+
+      els.aspectGroup.addEventListener("click", (e) => {
+        const btn = e.target.closest("button[data-aspect]");
+        if (!btn) return;
+        state.aspect = btn.dataset.aspect;
+        els.aspectGroup.querySelectorAll(".seg-btn").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        resizeCanvas();
+      });
+
+      els.themeGroup.addEventListener("click", (e) => {
+        if (exportState.active) return;
+        const btn = e.target.closest("button[data-theme]");
+        if (!btn) return;
+        const nextTheme = btn.dataset.theme === "dark" ? "dark" : "light";
+        if (nextTheme === state.theme) return;
+        state.theme = nextTheme;
+        els.themeGroup.querySelectorAll(".seg-btn").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        const remembered = state.lastBgByTheme[nextTheme] || (nextTheme === "dark" ? "#09090B" : "#FFFFFF");
+        state.bgColor = normalizeHex(remembered);
+        renderBgSwatches();
+        render();
+      });
+
+      els.bgSwatches.addEventListener("click", (e) => {
+        if (exportState.active) return;
+        const btn = e.target.closest("button.bg-swatch");
+        if (!btn || !btn.dataset.hex) return;
+        setBgColor(btn.dataset.hex, true);
+      });
+
+      els.bgColorPicker.addEventListener("input", (e) => {
+        if (exportState.active) return;
+        setBgColor(e.target.value, true);
+      });
+
+      els.bgGradientCheckbox.addEventListener("change", (e) => {
+        state.bgGradient = e.target.checked;
+        render();
+      });
+
+      els.fontStyleGroup.addEventListener("click", (e) => {
+        if (exportState.active) return;
+        const btn = e.target.closest("button[data-font]");
+        if (!btn) return;
+        const nextFont = btn.dataset.font;
+        if (!FONT_STACKS[nextFont] || nextFont === state.fontStyle) return;
+        state.fontStyle = nextFont;
+        els.fontStyleGroup.querySelectorAll(".seg-btn").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        render();
+      });
+
+      els.topNInput.addEventListener("input", (e) => {
+        const val = Math.round(Number(e.target.value));
+        if (Number.isFinite(val)) {
+          state.topN = clamp(val, 3, 15);
+          render();
+        }
+      });
+
+      els.paletteSelect.addEventListener("change", (e) => {
+        state.palette = e.target.value;
+        if (state.dataset) {
+          assignColors(state.dataset.items);
+        }
+        render();
+      });
+
+      els.titleInput.addEventListener("input", (e) => {
+        state.title = e.target.value;
+        render();
+      });
+
+      els.subtitleInput.addEventListener("input", (e) => {
+        state.subtitle = e.target.value;
+        render();
+      });
+
+      els.sourceInput.addEventListener("input", (e) => {
+        state.source = e.target.value;
+        render();
+      });
+
+      els.prefixInput.addEventListener("input", (e) => {
+        state.prefix = e.target.value;
+        render();
+      });
+
+      els.suffixInput.addEventListener("input", (e) => {
+        state.suffix = e.target.value;
+        render();
+      });
+
+      els.decimalsSelect.addEventListener("change", (e) => {
+        state.decimalsMode = e.target.value;
+        render();
+      });
+
+      els.showProgressCheckbox.addEventListener("change", (e) => {
+        state.showProgress = e.target.checked;
+        render();
+      });
+
+      els.showWatermarkCheckbox.addEventListener("change", (e) => {
+        state.showWatermark = e.target.checked;
+        render();
+      });
+
+      els.applyCsvBtn.addEventListener("click", () => {
+        applyCsvText(els.csvInput.value, false);
+      });
+
+      els.loadCsvFileBtn.addEventListener("click", () => {
+        els.csvFileInput.click();
+      });
+
+      els.csvFileInput.addEventListener("change", (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          const text = typeof reader.result === "string" ? reader.result : "";
+          els.csvInput.value = text;
+          applyCsvText(text, false);
+          els.csvFileInput.value = "";
+        };
+        reader.onerror = () => {
+          showStatus("error", tStr().errFileRead(file.name));
+          els.csvFileInput.value = "";
+        };
+        reader.readAsText(file, "UTF-8");
+      });
+
+      els.sampleCsvBtn.addEventListener("click", () => {
+        loadSampleData("sr");
+      });
+
+      els.sampleEnCsvBtn.addEventListener("click", () => {
+        loadSampleData("en");
+      });
+
+      // Space za Pusti/Pauziraj kada korisnik nije u polju za unos
+      window.addEventListener("keydown", (e) => {
+        if (exportState.active) return;
+        const tag = e.target && e.target.tagName;
+        if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+        if (e.code === "Space") {
+          e.preventDefault();
+          if (state.playing) pausePlayback();
+          else startPlayback();
+        }
+      });
+
+      // Automatsko prilagođavanje veličine prozora
+      if ("ResizeObserver" in window) {
+        const ro = new ResizeObserver(() => resizeCanvas());
+        ro.observe(els.stageBox);
+      }
+      window.addEventListener("resize", () => resizeCanvas());
+
+      // Inicijalno učitavanje primera i provera video formata
+      applyLanguage("en");
+      renderBgSwatches();
+      syncSafeZoneUI();
+      syncTempoPresetUI();
+      syncBarThicknessControl();
+      initExportSupport();
+      loadSampleData("en");
+      resizeCanvas();
+    })();
+  </script>
+</body>
+</html>
