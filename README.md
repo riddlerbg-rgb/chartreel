@@ -31,3 +31,9 @@ Video recording uses the browser's built-in `MediaRecorder` and `canvas.captureS
 ## Background
 
 Built as a first coding project to solve a simple practical need: creating clean animated charts for reports, slides, and short clips without heavy editing software or uploading raw tables to third-party services.
+
+## Status & Independence
+This is an independent, free prototype (v1.0) running locally in the browser. It is not affiliated with `chartreel.com` or other projects using a similar name.
+
+## Usage & Rights
+© 2026 Milan Vujaklija. Free to use locally as-is. Copying, redistribution, or commercial resale of this source code is not permitted without permission.
